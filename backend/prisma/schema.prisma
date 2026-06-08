@@ -1,0 +1,81 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("user")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  sheetsUploaded Sheet[]       @relation("UploadedSheets")
+  sheetAccess    SheetAccess[]
+  checkedRows    SheetRow[]
+  ipLogs         IpSearchLog[]
+
+  @@map("users")
+}
+
+model Sheet {
+  id         Int      @id @default(autoincrement())
+  name       String
+  fileName   String   @map("file_name")
+  uploadedBy Int      @map("uploaded_by")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  uploader User          @relation("UploadedSheets", fields: [uploadedBy], references: [id])
+  access   SheetAccess[]
+  rows     SheetRow[]
+
+  @@map("sheets")
+}
+
+model SheetAccess {
+  id        Int      @id @default(autoincrement())
+  sheetId   Int      @map("sheet_id")
+  userId    Int      @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  sheet Sheet @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sheetId, userId])
+  @@map("sheet_access")
+}
+
+model SheetRow {
+  id        Int       @id @default(autoincrement())
+  sheetId   Int       @map("sheet_id")
+  rowData   Json      @map("row_data")
+  status    String    @default("pending")
+  checkedBy Int?      @map("checked_by")
+  checkedAt DateTime? @map("checked_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  sheet   Sheet @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  checker User? @relation(fields: [checkedBy], references: [id])
+
+  @@map("sheet_rows")
+}
+
+model IpSearchLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  ip        String
+  country   String?
+  state     String?
+  city      String?
+  isp       String?
+  rawData   Json?    @map("raw_data")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("ip_search_logs")
+}
