@@ -19,6 +19,9 @@ model User {
   checkedRows    SheetRow[]
   ipLogs         IpSearchLog[]
 
+  ipLinkSheets IpLinkSheet[]
+  ipLinkUsages IpLinkUsage[]
+
   @@map("users")
 }
 
@@ -78,4 +81,51 @@ model IpSearchLog {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("ip_search_logs")
+}
+
+model IpLinkSheet {
+  id         Int      @id @default(autoincrement())
+  name       String
+  fileName   String   @map("file_name")
+  baseLink   String   @map("base_link")
+  baseIp     String   @map("base_ip")
+  basePass   String   @map("base_pass")
+  isActive   Boolean  @default(false) @map("is_active")
+  uploadedBy Int      @map("uploaded_by")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  uploader User          @relation(fields: [uploadedBy], references: [id], onDelete: Cascade)
+  rows     IpLinkRow[]
+  usages   IpLinkUsage[]
+
+  @@map("ip_link_sheets")
+}
+
+model IpLinkRow {
+  id        Int      @id @default(autoincrement())
+  sheetId   Int      @map("sheet_id")
+  state     String
+  digits    String
+  isUsed    Boolean  @default(false) @map("is_used")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  sheet  IpLinkSheet  @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  usages IpLinkUsage[]
+
+  @@map("ip_link_rows")
+}
+
+model IpLinkUsage {
+  id        Int      @id @default(autoincrement())
+  sheetId   Int      @map("sheet_id")
+  rowId     Int      @map("row_id")
+  userId    Int      @map("user_id")
+  finalLink String   @map("final_link")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  sheet IpLinkSheet @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  row   IpLinkRow   @relation(fields: [rowId], references: [id], onDelete: Cascade)
+  user  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("ip_link_usages")
 }

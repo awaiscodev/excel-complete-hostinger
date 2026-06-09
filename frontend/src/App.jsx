@@ -9,6 +9,7 @@ import AccessManagement from "./pages/access/AccessManagement";
 import UsersManagement from "./pages/access/UsersManagement";
 import IPLookup from "./pages/ipLookup/IPLookup";
 import IPLogs from "./pages/ipLogs/IPLogs";
+import IPLink from "./pages/ipLink/IPLink";
 import Exports from "./pages/dashboard/Exports";
 import UserWork from "./pages/userWork/UserWork";
 import ProtectedRoute from "./routes/ProtectedRoute";
@@ -36,6 +37,7 @@ function App() {
           <Route path="users" element={<UsersManagement />} />
           <Route path="user-work" element={<UserWork />} />
           <Route path="ip-lookup" element={<IPLookup />} />
+          <Route path="ip-link" element={<IPLink />} />
           <Route path="ip-logs" element={<IPLogs />} />
           <Route path="exports" element={<Exports />} />
         </Route>

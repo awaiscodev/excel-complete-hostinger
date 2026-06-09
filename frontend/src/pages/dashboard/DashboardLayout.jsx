@@ -12,6 +12,7 @@ import {
   FaSearchLocation,
   FaClipboardList,
   FaSignOutAlt,
+  FaLink,
 } from "react-icons/fa";
 import "./DashboardLayout.css";
 
@@ -90,6 +91,11 @@ function DashboardLayout() {
               <NavLink to="/dashboard/ip-lookup" title="IP Lookup">
                 <FaSearchLocation />
                 {!collapsed && <span>IP Lookup</span>}
+              </NavLink>
+
+              <NavLink to="/dashboard/ip-link" title="IP Link">
+                <FaLink />
+                {!collapsed && <span>IP Link</span>}
               </NavLink>
 
               {isAdmin && (

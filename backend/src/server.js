@@ -8,6 +8,7 @@ const authRoutes = require("./routes/auth.routes");
 const userRoutes = require("./routes/user.routes");
 const sheetRoutes = require("./routes/sheet.routes");
 const ipRoutes = require("./routes/ip.routes");
+const ipLinkRoutes = require("./routes/ipLink.routes");
 
 dotenv.config();
 
@@ -24,6 +25,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/sheets", sheetRoutes);
 app.use("/api/ip", ipRoutes);
+app.use("/api/ip-links", ipLinkRoutes);
 
 const PORT = process.env.PORT || 5000;
 
