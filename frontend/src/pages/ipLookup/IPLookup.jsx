@@ -10,13 +10,17 @@ import {
 import "./IPLookup.css";
 
 function IPLookup() {
+  const user = JSON.parse(localStorage.getItem("user") || "{}");
+  const isAdmin = user.role === "admin";
+
   const [ipAddress, setIpAddress] = useState("");
   const [lookupResult, setLookupResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
   const lastSearchedIp = useRef("");
-  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
+  const API_BASE_URL =
+    import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
 
   const getToken = () => {
     return localStorage.getItem("token") || localStorage.getItem("authToken") || "";
@@ -44,13 +48,8 @@ function IPLookup() {
   useEffect(() => {
     const cleanIp = ipAddress.trim();
 
-    if (!cleanIp || !isCompleteIp(cleanIp)) {
-      return;
-    }
-
-    if (lastSearchedIp.current === cleanIp) {
-      return;
-    }
+    if (!cleanIp || !isCompleteIp(cleanIp)) return;
+    if (lastSearchedIp.current === cleanIp) return;
 
     const autoSearchTimer = setTimeout(async () => {
       try {
@@ -127,8 +126,10 @@ function IPLookup() {
           <nav className="ip-lookup-nav">
             <Link to="/dashboard">Dashboard</Link>
             <Link to="/dashboard/sheets">Sheets</Link>
-            <Link to="/dashboard/upload">Upload Sheet</Link>
-            <Link to="/dashboard/access">Access Control</Link>
+
+            {isAdmin && <Link to="/dashboard/upload">Upload Sheet</Link>}
+            {isAdmin && <Link to="/dashboard/access">Access Control</Link>}
+
             <Link to="/dashboard/ip-lookup" className="active">
               IP Lookup
             </Link>

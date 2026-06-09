@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   FaArrowLeft,
@@ -30,7 +30,7 @@ function IPLogs() {
     return [];
   };
 
-  const fetchLogs = async () => {
+  const fetchLogs = useCallback(async () => {
     try {
       setLoading(true);
       setMessage("");
@@ -45,22 +45,25 @@ function IPLogs() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || "IP logs fetch failed.");
+        throw new Error(data.message || "Unable to load IP lookup history.");
       }
 
       setLogs(getLogsArray(data));
     } catch (error) {
       setLogs([]);
-      setMessage(error.message || "Something went wrong.");
+      setMessage(error.message || "Something went wrong while loading logs.");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const handleRefresh = () => {
+  useEffect(() => {
+  const timer = setTimeout(() => {
     fetchLogs();
-  };
+  }, 0);
 
+  return () => clearTimeout(timer);
+}, [fetchLogs]);
   const getValue = (log, keys) => {
     for (const key of keys) {
       if (log[key] !== undefined && log[key] !== null && log[key] !== "") {
@@ -83,9 +86,9 @@ function IPLogs() {
     return date.toLocaleString();
   };
 
-  const uniqueIps = new Set(
-    logs.map((log) => getValue(log, ["ip", "ipAddress", "query"]))
-  ).size;
+  const uniqueIps = useMemo(() => {
+    return new Set(logs.map((log) => getValue(log, ["ip", "ipAddress", "query"]))).size;
+  }, [logs]);
 
   return (
     <div className="ip-logs-page">
@@ -122,9 +125,9 @@ function IPLogs() {
             <p>Review all previous IP lookup activity in one clean table.</p>
           </div>
 
-          <button type="button" onClick={handleRefresh} disabled={loading}>
+          <button type="button" onClick={fetchLogs} disabled={loading}>
             <FaSyncAlt />
-            {loading ? "Loading..." : "Load Logs"}
+            {loading ? "Refreshing..." : "Refresh Logs"}
           </button>
         </header>
 
@@ -152,7 +155,7 @@ function IPLogs() {
             <div className="ip-logs-empty">
               <FaClipboardList />
               <h3>Loading logs...</h3>
-              <p>Please wait, IP lookup logs load ho rahe hain.</p>
+              <p>Please wait while the latest IP lookup history is being loaded.</p>
             </div>
           ) : logs.length > 0 ? (
             <div className="ip-logs-table-wrap">
@@ -172,28 +175,33 @@ function IPLogs() {
 
                 <tbody>
                   {logs.map((log, index) => (
-                    <tr key={log.id || index}>
+                    <tr key={log.id || log._id || index}>
                       <td>
                         <span className="ip-table-main">
                           <FaGlobe />
                           {getValue(log, ["ip", "ipAddress", "query"])}
                         </span>
                       </td>
+
                       <td>{getValue(log, ["country", "country_name", "countryName"])}</td>
                       <td>{getValue(log, ["state", "region", "regionName"])}</td>
+
                       <td>
                         <span className="ip-table-main">
                           <FaMapMarkerAlt />
                           {getValue(log, ["city"])}
                         </span>
                       </td>
+
                       <td>
                         <span className="ip-table-main">
                           <FaNetworkWired />
                           {getValue(log, ["isp", "org", "organization"])}
                         </span>
                       </td>
+
                       <td>{getValue(log, ["asn", "as"])}</td>
+
                       <td>
                         {getValue(log, [
                           "checkedBy",
@@ -203,6 +211,7 @@ function IPLogs() {
                           "createdBy",
                         ])}
                       </td>
+
                       <td>{formatDate(getValue(log, ["createdAt", "date", "timestamp"]))}</td>
                     </tr>
                   ))}
@@ -212,8 +221,8 @@ function IPLogs() {
           ) : (
             <div className="ip-logs-empty">
               <FaClipboardList />
-              <h3>No IP logs loaded</h3>
-              <p>Load Logs button press karein aur IP lookup history dekhein.</p>
+              <h3>No IP logs found</h3>
+              <p>No IP lookup history is available yet.</p>
             </div>
           )}
         </section>

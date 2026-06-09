@@ -7,6 +7,7 @@ import {
   FaSearchLocation,
   FaTasks,
   FaUpload,
+  FaUserPlus,
   FaUsersCog,
 } from "react-icons/fa";
 import "./Dashboard.css";
@@ -81,141 +82,114 @@ function Dashboard() {
     fetchDashboardStats();
   }, [token, isAdmin]);
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("authToken");
-    localStorage.removeItem("user");
-    window.location.href = "/login";
-  };
-
   return (
-    <div className="dashboard-page">
-      <aside className="dashboard-sidebar">
-        <div>
-          <div className="sidebar-logo">Sheet Vault</div>
+    <main className="dashboard-main">
+      <header className="dashboard-header">
+        <span className="dashboard-badge">Sheet Vault</span>
+        <h1>Dashboard</h1>
+        <p>Manage sheets, users, IP lookups and exports.</p>
+      </header>
 
-          <nav className="sidebar-nav">
-            <Link to="/dashboard" className="active">
-              Dashboard
-            </Link>
-
-            <Link to="/dashboard/sheets">Sheets</Link>
-
-            {isAdmin && <Link to="/dashboard/upload">Upload Sheet</Link>}
-
-            {isAdmin && <Link to="/dashboard/access">Access Control</Link>}
-
-            {isAdmin && <Link to="/dashboard/user-work">User Work</Link>}
-
-            <Link to="/dashboard/ip-lookup">IP Lookup</Link>
-
-            {isAdmin && <Link to="/dashboard/ip-logs">Lookup Logs</Link>}
-          </nav>
+      <section className="stats-grid">
+        <div className="stat-card">
+          <span>Total Sheets</span>
+          <strong>{loading ? "..." : stats.totalSheets}</strong>
         </div>
 
-        <button type="button" className="sidebar-logout" onClick={handleLogout}>
-          Logout
-        </button>
-      </aside>
+        <div className="stat-card">
+          <span>Checked Rows</span>
+          <strong>{loading ? "..." : stats.checkedRows}</strong>
+        </div>
 
-      <main className="dashboard-main">
-        <header className="dashboard-header">
-          <span className="dashboard-badge">Sheet Vault</span>
-          <h1>Dashboard</h1>
-          <p>Manage sheets, users, IP lookups and exports.</p>
-        </header>
+        <div className="stat-card">
+          <span>Unchecked Rows</span>
+          <strong>{loading ? "..." : stats.uncheckedRows}</strong>
+        </div>
 
-        <section className="stats-grid">
-          <div className="stat-card">
-            <span>Total Sheets</span>
-            <strong>{loading ? "..." : stats.totalSheets}</strong>
+        <div className="stat-card">
+          <span>IP Logs</span>
+          <strong>{loading ? "..." : stats.ipLogs}</strong>
+        </div>
+      </section>
+
+      <section className="dashboard-grid">
+        <Link to="/dashboard/sheets" className="feature-card">
+          <div className="feature-icon">
+            <FaFileExcel />
           </div>
+          <h3>Sheets</h3>
+          <p>View uploaded sheets and open sheet data.</p>
+        </Link>
 
-          <div className="stat-card">
-            <span>Checked Rows</span>
-            <strong>{loading ? "..." : stats.checkedRows}</strong>
+        {isAdmin && (
+          <Link to="/dashboard/upload" className="feature-card">
+            <div className="feature-icon">
+              <FaUpload />
+            </div>
+            <h3>Upload Sheet</h3>
+            <p>Upload new Excel files into Sheet Vault.</p>
+          </Link>
+        )}
+
+        {isAdmin && (
+          <Link to="/dashboard/access" className="feature-card">
+            <div className="feature-icon">
+              <FaUsersCog />
+            </div>
+            <h3>Access Control</h3>
+            <p>Give sheet access for users.</p>
+          </Link>
+        )}
+
+        {isAdmin && (
+          <Link to="/dashboard/access/users" className="feature-card">
+            <div className="feature-icon">
+              <FaUserPlus />
+            </div>
+            <h3>Add User</h3>
+            <p>Create new user accounts for Sheet Vault.</p>
+          </Link>
+        )}
+
+        {isAdmin && (
+          <Link to="/dashboard/user-work" className="feature-card">
+            <div className="feature-icon">
+              <FaTasks />
+            </div>
+            <h3>User Work</h3>
+            <p>See which user updated which row and status.</p>
+          </Link>
+        )}
+
+        <Link to="/dashboard/ip-lookup" className="feature-card">
+          <div className="feature-icon">
+            <FaSearchLocation />
           </div>
+          <h3>IP Lookup</h3>
+          <p>Run manual IP lookups.</p>
+        </Link>
 
-          <div className="stat-card">
-            <span>Unchecked Rows</span>
-            <strong>{loading ? "..." : stats.uncheckedRows}</strong>
-          </div>
+        {isAdmin && (
+          <Link to="/dashboard/ip-logs" className="feature-card">
+            <div className="feature-icon">
+              <FaClipboardList />
+            </div>
+            <h3>Lookup Logs</h3>
+            <p>Review all previous IP lookup activity.</p>
+          </Link>
+        )}
 
-          <div className="stat-card">
-            <span>IP Logs</span>
-            <strong>{loading ? "..." : stats.ipLogs}</strong>
-          </div>
-        </section>
-
-        <section className="dashboard-grid">
+        {isAdmin && (
           <Link to="/dashboard/sheets" className="feature-card">
             <div className="feature-icon">
-              <FaFileExcel />
+              <FaFileExport />
             </div>
-            <h3>Sheets</h3>
-            <p>View uploaded sheets and open sheet data.</p>
+            <h3>Exports</h3>
+            <p>Open sheets and download Excel from sheet actions.</p>
           </Link>
-
-          {isAdmin && (
-            <Link to="/dashboard/upload" className="feature-card">
-              <div className="feature-icon">
-                <FaUpload />
-              </div>
-              <h3>Upload Sheet</h3>
-              <p>Upload new Excel files into Sheet Vault.</p>
-            </Link>
-          )}
-
-          {isAdmin && (
-            <Link to="/dashboard/access" className="feature-card">
-              <div className="feature-icon">
-                <FaUsersCog />
-              </div>
-              <h3>Access Control</h3>
-              <p>Give or remove sheet access for users.</p>
-            </Link>
-          )}
-
-          {isAdmin && (
-            <Link to="/dashboard/user-work" className="feature-card">
-              <div className="feature-icon">
-                <FaTasks />
-              </div>
-              <h3>User Work</h3>
-              <p>See which user updated which row and status.</p>
-            </Link>
-          )}
-
-          <Link to="/dashboard/ip-lookup" className="feature-card">
-            <div className="feature-icon">
-              <FaSearchLocation />
-            </div>
-            <h3>IP Lookup</h3>
-            <p>Run manual or row-based IP lookups.</p>
-          </Link>
-
-          {isAdmin && (
-            <Link to="/dashboard/ip-logs" className="feature-card">
-              <div className="feature-icon">
-                <FaClipboardList />
-              </div>
-              <h3>Lookup Logs</h3>
-              <p>Review all previous IP lookup activity.</p>
-            </Link>
-          )}
-
-          {isAdmin && (
-            <Link to="/dashboard/sheets" className="feature-card">
-              <div className="feature-icon">
-                <FaFileExport />
-              </div>
-              <h3>Exports</h3>
-              <p>Open sheets and download Excel from sheet actions.</p>
-            </Link>
-          )}
-        </section>
-      </main>
-    </div>
+        )}
+      </section>
+    </main>
   );
 }
 

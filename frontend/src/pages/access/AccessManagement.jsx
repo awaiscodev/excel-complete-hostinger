@@ -5,7 +5,6 @@ import {
   FaTrash,
   FaUserCheck,
   FaUserPlus,
-  FaUserTimes,
   FaUsers,
 } from "react-icons/fa";
 import { Link } from "react-router-dom";
@@ -246,15 +245,6 @@ function AccessManagement() {
     }
   };
 
-  const handleRemoveAccess = async () => {
-    if (!selectedSheetId || !selectedUserId) {
-      setMessage("Please select a sheet and user.");
-      return;
-    }
-
-    await removeAccess(selectedSheetId, selectedUserId);
-  };
-
   const removeAccess = async (sheetId, userId) => {
     const accessKey = `${sheetId}-${userId}`;
 
@@ -311,6 +301,15 @@ function AccessManagement() {
             <h2>Manage Access</h2>
             <p>Search box ke andar hi dropdown open hoga.</p>
           </div>
+
+          <button
+            type="button"
+            className="grant-access-top-btn"
+            onClick={handleGrantAccess}
+          >
+            <FaUserCheck />
+            Grant Access
+          </button>
         </div>
 
         <div className="access-row">
@@ -408,17 +407,6 @@ function AccessManagement() {
           </div>
         </div>
 
-        <div className="access-buttons">
-          <button type="button" onClick={handleGrantAccess}>
-            <FaUserCheck />
-            Grant Access
-          </button>
-
-          <button type="button" className="remove-btn" onClick={handleRemoveAccess}>
-            <FaUserTimes />
-            Remove Access
-          </button>
-        </div>
 
         {message && <p className="access-message">{message}</p>}
       </main>

@@ -105,6 +105,27 @@
   font-size: 14px;
   font-weight: 700;
 }
+.grant-access-top-btn {
+  min-height: 48px;
+  padding: 0 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 0;
+  border-radius: 14px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.grant-access-top-btn:hover {
+  background: #1d4ed8;
+}
+
 
 .section-title-row {
   display: flex;
@@ -809,7 +830,8 @@
     flex-direction: column;
   }
 
-  .add-user-link {
+  .add-user-link,
+  .grant-access-top-btn {
     width: 100%;
   }
 

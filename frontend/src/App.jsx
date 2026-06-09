@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Login from "./pages/auth/Login";
 import Dashboard from "./pages/dashboard/Dashboard";
+import DashboardLayout from "./pages/dashboard/DashboardLayout";
 import SheetDetail from "./pages/sheets/SheetDetail";
 import UploadSheet from "./pages/sheets/UploadSheet";
 import SheetsList from "./pages/sheets/SheetsList";
@@ -19,16 +20,27 @@ function App() {
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="/login" element={<Login />} />
 
-        <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-        <Route path="/dashboard/upload" element={<ProtectedRoute><UploadSheet /></ProtectedRoute>} />
-        <Route path="/dashboard/sheets" element={<ProtectedRoute><SheetsList /></ProtectedRoute>} />
-        <Route path="/dashboard/sheets/:id" element={<ProtectedRoute><SheetDetail /></ProtectedRoute>} />
-        <Route path="/dashboard/access" element={<ProtectedRoute><AccessManagement /></ProtectedRoute>} />
-        <Route path="/dashboard/access/users" element={<ProtectedRoute><UsersManagement /></ProtectedRoute>} />
-        <Route path="/dashboard/ip-lookup" element={<ProtectedRoute><IPLookup /></ProtectedRoute>} />
-        <Route path="/dashboard/ip-logs" element={<ProtectedRoute><IPLogs /></ProtectedRoute>} />
-        <Route path="/dashboard/exports" element={<ProtectedRoute><Exports /></ProtectedRoute>} />
-        <Route path="/dashboard/user-work" element={<ProtectedRoute><UserWork /></ProtectedRoute>} />
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute>
+              <DashboardLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<Dashboard />} />
+          <Route path="sheets" element={<SheetsList />} />
+          <Route path="sheets/:id" element={<SheetDetail />} />
+          <Route path="upload" element={<UploadSheet />} />
+          <Route path="access" element={<AccessManagement />} />
+          <Route path="users" element={<UsersManagement />} />
+          <Route path="user-work" element={<UserWork />} />
+          <Route path="ip-lookup" element={<IPLookup />} />
+          <Route path="ip-logs" element={<IPLogs />} />
+          <Route path="exports" element={<Exports />} />
+        </Route>
+
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </BrowserRouter>
   );
