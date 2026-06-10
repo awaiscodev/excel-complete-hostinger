@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import {
+  FaArrowLeft,
   FaUpload,
   FaTrash,
   FaCheckCircle,
@@ -7,6 +9,16 @@ import {
   FaLink,
   FaSyncAlt,
   FaFileExcel,
+  FaSearchLocation,
+  FaGlobe,
+  FaMapMarkerAlt,
+  FaClock,
+  FaNetworkWired,
+  FaCompass,
+  FaServer,
+  FaShieldAlt,
+  FaTachometerAlt,
+  FaUserSecret,
 } from "react-icons/fa";
 import "./IPLink.css";
 
@@ -65,6 +77,45 @@ function ComboBox({ label, placeholder, value, onChange, options }) {
   );
 }
 
+const getNestedValue = (data, keys) => {
+  if (!data) return "N/A";
+
+  for (const key of keys) {
+    if (data[key] !== undefined && data[key] !== null && data[key] !== "") {
+      return data[key];
+    }
+  }
+
+  return "N/A";
+};
+
+const formatBooleanValue = (value) => {
+  if (value === "N/A") return "No";
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (typeof value === "number") return value === 1 ? "Yes" : "No";
+
+  const text = String(value).trim().toLowerCase();
+  return ["yes", "true", "1", "detected", "enabled"].includes(text) ? "Yes" : "No";
+};
+
+const detailCards = [
+  { keys: ["score", "fraudScore", "scamalytics_score"], label: "Score", icon: <FaTachometerAlt />, type: "score" },
+  { keys: ["ip", "query", "ipAddress"], label: "IP Address", icon: <FaGlobe /> },
+  { keys: ["country", "country_name", "countryName"], label: "Country", icon: <FaMapMarkerAlt /> },
+  { keys: ["state", "region", "regionName"], label: "State", icon: <FaMapMarkerAlt /> },
+  { keys: ["city"], label: "City", icon: <FaMapMarkerAlt /> },
+  { keys: ["zip", "postal", "postalCode"], label: "ZIP", icon: <FaMapMarkerAlt /> },
+  { keys: ["timezone", "timeZone"], label: "Time Zone", icon: <FaClock /> },
+  { keys: ["isp", "org", "organization"], label: "ISP", icon: <FaNetworkWired /> },
+  { keys: ["latitude", "lat"], label: "Latitude", icon: <FaCompass /> },
+  { keys: ["longitude", "lon", "lng"], label: "Longitude", icon: <FaCompass /> },
+  { keys: ["asn", "as"], label: "ASN", icon: <FaNetworkWired /> },
+  { keys: ["proxy", "isProxy", "is_proxy"], label: "Proxy", icon: <FaNetworkWired />, type: "boolean" },
+  { keys: ["vpn", "isVpn", "is_vpn"], label: "VPN", icon: <FaShieldAlt />, type: "boolean" },
+  { keys: ["tor", "isTor", "is_tor"], label: "Tor", icon: <FaUserSecret />, type: "boolean" },
+  { keys: ["hosting", "isHosting", "is_datacenter", "server"], label: "Hosting/DC", icon: <FaServer />, type: "boolean" },
+];
+
 function IPLink() {
   const token = localStorage.getItem("token") || localStorage.getItem("authToken");
   const user = JSON.parse(localStorage.getItem("user") || "{}");
@@ -80,11 +131,14 @@ function IPLink() {
   const [selectedDigits, setSelectedDigits] = useState("");
 
   const [finalLink, setFinalLink] = useState("");
+  const [checkedIp, setCheckedIp] = useState("");
+  const [ipDetails, setIpDetails] = useState(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
   const [uploading, setUploading] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [checkingIp, setCheckingIp] = useState(false);
 
   const generatedKeyRef = useRef("");
 
@@ -95,10 +149,16 @@ function IPLink() {
     [token]
   );
 
+  const resetIpChecker = () => {
+    setCheckedIp("");
+    setIpDetails(null);
+  };
+
   const resetSelection = () => {
     setSelectedState("");
     setSelectedDigits("");
     setFinalLink("");
+    resetIpChecker();
     generatedKeyRef.current = "";
   };
 
@@ -247,6 +307,7 @@ function IPLink() {
     setError("");
     setMessage("");
     setFinalLink("");
+    resetIpChecker();
 
     try {
       const response = await fetch(`${API_BASE_URL}/api/ip-links/generate`, {
@@ -294,10 +355,52 @@ function IPLink() {
     setMessage("Link copied.");
   };
 
+  const handleIpChecker = async () => {
+    if (!finalLink || checkingIp) return;
+
+    setCheckingIp(true);
+    setError("");
+    setMessage("");
+    resetIpChecker();
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/ip-links/check-proxy`, {
+        method: "POST",
+        headers: {
+          ...headers,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ proxyLink: finalLink }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) throw new Error(data.message || "Unable to check IP.");
+
+      const result = data.data || null;
+      setCheckedIp(data.extractedIp || result?.ip || "");
+      setIpDetails(result);
+      setMessage(
+        result?.score !== undefined && result?.score !== null && result?.score !== ""
+          ? `IP lookup successful. Score: ${result.score}/100`
+          : "IP lookup successful."
+      );
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setCheckingIp(false);
+    }
+  };
+
   return (
     <div className="ip-link-page">
+      <Link to="/dashboard" className="page-back-link">
+        <FaArrowLeft /> Back
+      </Link>
+
       <div className="ip-link-header">
         <div>
+          <span className="ip-link-eyebrow">Proxy Generator</span>
           <h1>IP Link</h1>
           <p>State aur digits select karo, link automatic generate ho jayega.</p>
         </div>
@@ -385,7 +488,7 @@ function IPLink() {
           </div>
         )}
 
-        <div className="ip-link-generate-row">
+        <div className="ip-link-select-row">
           <ComboBox
             label="State"
             placeholder="Search/select state..."
@@ -394,6 +497,7 @@ function IPLink() {
             onChange={(value) => {
               setSelectedState(value);
               setFinalLink("");
+              resetIpChecker();
               generatedKeyRef.current = "";
             }}
           />
@@ -406,26 +510,79 @@ function IPLink() {
             onChange={(value) => {
               setSelectedDigits(value);
               setFinalLink("");
+              resetIpChecker();
               generatedKeyRef.current = "";
             }}
           />
+        </div>
 
+        <div className="ip-link-result-row">
           <div className="ip-link-inline-result">
             <label>Generated Link</label>
-            <div>
-              <input
-                value={generating ? "Generating..." : finalLink}
-                placeholder="Generated link..."
-                readOnly
-              />
-              <button type="button" onClick={handleCopy} disabled={!finalLink}>
-                <FaCopy />
-                Copy
-              </button>
-            </div>
+            <input
+              value={generating ? "Generating..." : finalLink}
+              placeholder="Generated link..."
+              readOnly
+            />
           </div>
+
+          <button
+            type="button"
+            className="ip-link-copy-btn"
+            onClick={handleCopy}
+            disabled={!finalLink}
+          >
+            <FaCopy />
+            Copy
+          </button>
+
+          <button
+            type="button"
+            className="ip-link-check-btn"
+            onClick={handleIpChecker}
+            disabled={!finalLink || checkingIp}
+          >
+            <FaSearchLocation />
+            {checkingIp ? "Checking..." : "IP Checker"}
+          </button>
         </div>
       </div>
+
+      {(checkedIp || ipDetails || checkingIp) && (
+        <div className="ip-link-card ip-link-lookup-card">
+          <div className="ip-link-card-title">
+            <FaSearchLocation />
+            <h2>Proxy IP Lookup</h2>
+          </div>
+
+          <div className="ip-link-search-box">
+            <label>IP Address</label>
+            <input value={checkingIp ? "Checking proxy IP..." : checkedIp} readOnly />
+          </div>
+
+          {ipDetails && (
+            <div className="ip-link-details-grid">
+              {detailCards.map((card) => {
+                const value = getNestedValue(ipDetails, card.keys);
+                const displayValue =
+                  card.type === "boolean"
+                    ? formatBooleanValue(value)
+                    : card.type === "score" && value !== "N/A"
+                    ? `${value}/100`
+                    : value;
+
+                return (
+                  <div key={card.label} className="ip-link-detail-card">
+                    <div className="ip-link-detail-icon">{card.icon}</div>
+                    <span>{card.label}</span>
+                    <strong>{displayValue}</strong>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

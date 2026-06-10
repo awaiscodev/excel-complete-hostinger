@@ -1,11 +1,102 @@
 const xlsx = require("xlsx");
 const prisma = require("../config/prisma");
+const fetch = require("node-fetch");
+const { HttpsProxyAgent } = require("https-proxy-agent");
+const { createIpSearchLog, formatIpLookupResponse, performIpLookup } = require("./ip.controller");
 
 const normalizeKey = (key) => String(key || "").trim().toLowerCase();
 
 const getCellValue = (row, key) => {
   const foundKey = Object.keys(row).find((item) => normalizeKey(item) === key);
   return foundKey ? String(row[foundKey] || "").trim() : "";
+};
+
+const parseProxyLink = (proxyLink) => {
+  const cleanLink = String(proxyLink || "")
+    .trim()
+    .replace(/^https?:\/\//i, "");
+
+  const parts = cleanLink.split(":");
+
+  if (parts.length < 4) {
+    const error = new Error("Proxy link format must be host:port:username:password.");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const host = parts[0];
+  const port = parts[1];
+  const username = parts.slice(2, -1).join(":");
+  const password = parts[parts.length - 1];
+
+  if (!host || !port || !username || !password) {
+    const error = new Error("Invalid proxy link.");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  return { host, port, username, password };
+};
+
+const isValidIp = (value) =>
+  /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/.test(
+    String(value || "").trim()
+  );
+
+const fetchText = async (url, options = {}) => {
+  const response = await fetch(url, options);
+  const text = await response.text();
+  return { response, text };
+};
+
+const getProxyPublicIp = async (proxyLink) => {
+  const proxy = parseProxyLink(proxyLink);
+
+  const proxyUrl = `http://${encodeURIComponent(proxy.username)}:${encodeURIComponent(
+    proxy.password
+  )}@${proxy.host}:${proxy.port}`;
+
+  const agent = new HttpsProxyAgent(proxyUrl);
+
+  const endpoints = [
+    "https://api.ipify.org",
+    "https://icanhazip.com",
+    "https://ifconfig.me/ip",
+  ];
+
+  let lastError = "Unable to extract IP from proxy.";
+
+  for (const endpoint of endpoints) {
+    try {
+      const { response, text } = await fetchText(endpoint, {
+        agent,
+        timeout: 30000,
+        headers: {
+          "User-Agent": "SheetVault-IPLink/1.0",
+          Accept: "text/plain",
+        },
+      });
+
+      const ip = String(text || "").trim();
+
+      if (response.ok && isValidIp(ip)) {
+        return ip;
+      }
+
+      lastError = `Proxy IP service failed: ${response.status}`;
+    } catch (error) {
+      lastError = error.message;
+    }
+  }
+
+  const error = new Error(lastError || "Proxy IP check failed.");
+  error.statusCode = 400;
+  throw error;
+};
+
+const lookupProxyIpInfo = async (proxyLink) => {
+  const proxyIp = await getProxyPublicIp(proxyLink);
+  return performIpLookup(proxyIp);
 };
 
 const uploadIpLinkSheet = async (req, res) => {
@@ -220,6 +311,39 @@ const generateIpLink = async (req, res) => {
   }
 };
 
+const checkGeneratedIpLink = async (req, res) => {
+  try {
+    const { proxyLink, finalLink } = req.body;
+    const linkToCheck = proxyLink || finalLink;
+
+    if (!linkToCheck) {
+      return res.status(400).json({ success: false, message: "Generated link is required." });
+    }
+
+    const data = await lookupProxyIpInfo(linkToCheck);
+
+    if (!data.ip) {
+      return res.status(400).json({ success: false, message: "IP not found from proxy link." });
+    }
+
+    const log = await createIpSearchLog(req.user.id, data.ip, data);
+
+    return res.status(200).json({
+      success: true,
+      message: "Proxy IP checked successfully.",
+      extractedIp: data.ip,
+      data: formatIpLookupResponse(data),
+      log,
+    });
+  } catch (error) {
+    console.error("Check Generated IP Link Error:", error);
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || "Unable to check generated IP link.",
+    });
+  }
+};
+
 module.exports = {
   uploadIpLinkSheet,
   getIpLinkSheets,
@@ -227,4 +351,5 @@ module.exports = {
   deleteIpLinkSheet,
   getIpLinkOptions,
   generateIpLink,
+  checkGeneratedIpLink,
 };

@@ -2,10 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   FaArrowLeft,
+  FaClock,
+  FaCompass,
   FaGlobe,
   FaMapMarkerAlt,
   FaNetworkWired,
   FaSearchLocation,
+  FaServer,
+  FaShieldAlt,
+  FaTachometerAlt,
+  FaUserSecret,
 } from "react-icons/fa";
 import "./IPLookup.css";
 
@@ -19,8 +25,7 @@ function IPLookup() {
   const [message, setMessage] = useState("");
 
   const lastSearchedIp = useRef("");
-  const API_BASE_URL =
-    import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
 
   const getToken = () => {
     return localStorage.getItem("token") || localStorage.getItem("authToken") || "";
@@ -48,8 +53,8 @@ function IPLookup() {
   useEffect(() => {
     const cleanIp = ipAddress.trim();
 
-    if (!cleanIp || !isCompleteIp(cleanIp)) return;
-    if (lastSearchedIp.current === cleanIp) return;
+    if (!cleanIp || !isCompleteIp(cleanIp)) return undefined;
+    if (lastSearchedIp.current === cleanIp) return undefined;
 
     const autoSearchTimer = setTimeout(async () => {
       try {
@@ -75,8 +80,13 @@ function IPLookup() {
           throw new Error(data.message || "IP lookup failed.");
         }
 
-        setLookupResult(data.data || data.lookup || data.result || data);
-        setMessage("IP lookup successful.");
+        const result = data.data || data.lookup || data.result || data;
+        setLookupResult(result);
+        setMessage(
+          result?.score !== undefined && result?.score !== null && result?.score !== ""
+            ? `IP lookup successful. Score: ${result.score}/100`
+            : "IP lookup successful."
+        );
       } catch (error) {
         setLookupResult(null);
         setMessage(error.message || "Something went wrong.");
@@ -104,17 +114,38 @@ function IPLookup() {
     return "N/A";
   };
 
+  const yesNo = (keys) => {
+    const value = getValue(keys);
+    if (value === "N/A") return "No";
+    if (typeof value === "boolean") return value ? "Yes" : "No";
+    if (typeof value === "number") return value === 1 ? "Yes" : "No";
+
+    const text = String(value).trim().toLowerCase();
+    return ["yes", "true", "1", "detected", "enabled"].includes(text) ? "Yes" : "No";
+  };
+
+  const scoreValue = getValue(["score", "fraudScore", "scamalytics_score"]);
+
   const resultCards = [
+    {
+      label: "Score",
+      value: scoreValue === "N/A" ? "N/A" : `${scoreValue}/100`,
+      icon: <FaTachometerAlt />,
+    },
     { label: "IP Address", value: getValue(["ip", "query", "ipAddress"]), icon: <FaGlobe /> },
     { label: "Country", value: getValue(["country", "country_name", "countryName"]), icon: <FaMapMarkerAlt /> },
     { label: "State", value: getValue(["state", "region", "regionName"]), icon: <FaMapMarkerAlt /> },
     { label: "City", value: getValue(["city"]), icon: <FaMapMarkerAlt /> },
     { label: "ZIP", value: getValue(["zip", "postal", "postalCode"]), icon: <FaMapMarkerAlt /> },
-    { label: "Latitude", value: getValue(["lat", "latitude"]), icon: <FaMapMarkerAlt /> },
-    { label: "Longitude", value: getValue(["lon", "lng", "longitude"]), icon: <FaMapMarkerAlt /> },
-    { label: "Time Zone", value: getValue(["timezone", "timeZone"]), icon: <FaGlobe /> },
+    { label: "Time Zone", value: getValue(["timezone", "timeZone"]), icon: <FaClock /> },
     { label: "ISP", value: getValue(["isp", "org", "organization"]), icon: <FaNetworkWired /> },
+    { label: "Latitude", value: getValue(["lat", "latitude"]), icon: <FaCompass /> },
+    { label: "Longitude", value: getValue(["lon", "lng", "longitude"]), icon: <FaCompass /> },
     { label: "ASN", value: getValue(["as", "asn"]), icon: <FaNetworkWired /> },
+    { label: "Proxy", value: yesNo(["proxy", "isProxy", "is_proxy"]), icon: <FaNetworkWired /> },
+    { label: "VPN", value: yesNo(["vpn", "isVpn", "is_vpn"]), icon: <FaShieldAlt /> },
+    { label: "Tor", value: yesNo(["tor", "isTor", "is_tor"]), icon: <FaUserSecret /> },
+    { label: "Hosting/DC", value: yesNo(["hosting", "isHosting", "is_datacenter", "server"]), icon: <FaServer /> },
   ];
 
   return (
@@ -143,6 +174,10 @@ function IPLookup() {
       </aside>
 
       <main className="ip-lookup-main">
+        <Link to="/dashboard" className="page-back-link">
+          <FaArrowLeft /> Back
+        </Link>
+
         <header className="ip-lookup-header">
           <div>
             <span className="ip-lookup-badge">
@@ -150,7 +185,7 @@ function IPLookup() {
               Manual IP Lookup
             </span>
             <h1>IP Lookup</h1>
-            <p>Enter any IP address and view location, ISP, ASN and timezone details.</p>
+            <p>Enter any IP address and view score, location, ISP, ASN and proxy details.</p>
           </div>
         </header>
 
@@ -196,7 +231,7 @@ function IPLookup() {
                 <FaSearchLocation />
               </div>
               <h3>No lookup result yet</h3>
-              <p>Complete IP address enter karein. Search automatic ho jayegi.</p>
+              <p>Complete IP address enter karein. Result automatic show ho jayega.</p>
             </div>
           )}
         </section>

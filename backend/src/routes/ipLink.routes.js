@@ -6,6 +6,7 @@ const {
   deleteIpLinkSheet,
   getIpLinkOptions,
   generateIpLink,
+  checkGeneratedIpLink,
 } = require("../controllers/ipLink.controller");
 
 const { uploadExcel } = require("../middleware/upload.middleware");
@@ -40,5 +41,7 @@ router.delete(
 router.get("/options", protect, getIpLinkOptions);
 
 router.post("/generate", protect, generateIpLink);
+
+router.post("/check-proxy", protect, checkGeneratedIpLink);
 
 module.exports = router;

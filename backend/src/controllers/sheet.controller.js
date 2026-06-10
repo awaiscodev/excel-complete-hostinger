@@ -669,6 +669,36 @@ const getAdminSheetUserStats = async (req, res) => {
       },
     });
 
+    const totalSheets = await prisma.sheet.count();
+
+    const accessRows = await prisma.sheetAccess.groupBy({
+      by: ["userId"],
+      _count: { sheetId: true },
+    });
+
+    const checkedSheetRows = await prisma.sheetRow.findMany({
+      where: { checkedBy: { not: null } },
+      select: { checkedBy: true, sheetId: true },
+      distinct: ["checkedBy", "sheetId"],
+    });
+
+    const accessMap = new Map(accessRows.map((item) => [item.userId, item._count.sheetId]));
+    const workedSheetMap = new Map();
+
+    checkedSheetRows.forEach((row) => {
+      if (!row.checkedBy) return;
+      const current = workedSheetMap.get(row.checkedBy) || new Set();
+      current.add(row.sheetId);
+      workedSheetMap.set(row.checkedBy, current);
+    });
+
+    const usersWithSheetStats = users.map((user) => ({
+      ...user,
+      totalSheets,
+      accessSheets: user.role === "admin" ? totalSheets : accessMap.get(user.id) || 0,
+      workedSheets: workedSheetMap.get(user.id)?.size || 0,
+    }));
+
     const stats = rows.map((row) => ({
       rowId: row.id,
       sheetId: row.sheetId,
@@ -679,6 +709,9 @@ const getAdminSheetUserStats = async (req, res) => {
       checkedBy: row.checker?.name || "",
       checkedByEmail: row.checker?.email || "",
       checkedByRole: row.checker?.role || "",
+      totalSheets,
+      accessSheets: row.checker?.role === "admin" ? totalSheets : accessMap.get(row.checker?.id) || 0,
+      workedSheets: workedSheetMap.get(row.checker?.id)?.size || 0,
       rowData: row.rowData || {},
     }));
 
@@ -686,7 +719,8 @@ const getAdminSheetUserStats = async (req, res) => {
       success: true,
       message: "User work stats fetched successfully",
       total: stats.length,
-      users,
+      totalSheets,
+      users: usersWithSheetStats,
       stats,
     });
   } catch (error) {

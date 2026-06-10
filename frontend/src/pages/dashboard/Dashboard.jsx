@@ -5,6 +5,7 @@ import {
   FaFileExcel,
   FaFileExport,
   FaSearchLocation,
+  FaLink,
   FaTasks,
   FaUpload,
   FaUserPlus,
@@ -17,7 +18,7 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000
 function Dashboard() {
   const user = JSON.parse(localStorage.getItem("user") || "{}");
   const token = localStorage.getItem("token") || localStorage.getItem("authToken") || "";
-  const isAdmin = user.role === "admin";
+  const isAdmin = user.role === "admin" || user.role === "ADMIN";
 
   const [stats, setStats] = useState({
     totalSheets: 0,
@@ -142,7 +143,7 @@ function Dashboard() {
         )}
 
         {isAdmin && (
-          <Link to="/dashboard/access/users" className="feature-card">
+          <Link to="/dashboard/users" className="feature-card">
             <div className="feature-icon">
               <FaUserPlus />
             </div>
@@ -167,6 +168,15 @@ function Dashboard() {
           </div>
           <h3>IP Lookup</h3>
           <p>Run manual IP lookups.</p>
+        </Link>
+
+
+        <Link to="/dashboard/ip-link" className="feature-card">
+          <div className="feature-icon">
+            <FaLink />
+          </div>
+          <h3>IP Link</h3>
+          <p>Generate proxy IP links from state and digits.</p>
         </Link>
 
         {isAdmin && (

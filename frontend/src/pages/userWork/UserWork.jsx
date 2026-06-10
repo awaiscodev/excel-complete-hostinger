@@ -58,6 +58,7 @@ function UserWork() {
   const [customFrom, setCustomFrom] = useState("");
   const [customTo, setCustomTo] = useState("");
   const [loading, setLoading] = useState(true);
+  const [totalSheets, setTotalSheets] = useState(0);
 
   const getToken = () =>
     localStorage.getItem("token") || localStorage.getItem("authToken") || "";
@@ -75,10 +76,12 @@ function UserWork() {
 
         setStats(Array.isArray(data?.stats) ? data.stats : []);
         setUsers(Array.isArray(data?.users) ? data.users : []);
+        setTotalSheets(Number(data?.totalSheets || 0));
       } catch (error) {
         console.error("User work fetch error:", error);
         setStats([]);
         setUsers([]);
+        setTotalSheets(0);
       } finally {
         setLoading(false);
       }
@@ -122,6 +125,36 @@ function UserWork() {
   }, [filteredStats]);
 
   const selectedUserData = users.find((user) => Number(user.id) === Number(selectedUser));
+
+  const sheetAccessSummary = useMemo(() => {
+    if (selectedUser !== "all") {
+      return {
+        totalSheets: selectedUserData?.totalSheets ?? totalSheets,
+        accessSheets: selectedUserData?.accessSheets ?? 0,
+        workedSheets: selectedUserData?.workedSheets ?? 0,
+      };
+    }
+
+    const uniqueAccessSheets = new Set();
+    const uniqueWorkedSheets = new Set();
+
+    stats.forEach((item) => {
+      if (item.sheetId) uniqueWorkedSheets.add(item.sheetId);
+    });
+
+    users.forEach((user) => {
+      if (user.role === "admin") return;
+      for (let i = 0; i < Number(user.accessSheets || 0); i += 1) {
+        uniqueAccessSheets.add(`${user.id}-${i}`);
+      }
+    });
+
+    return {
+      totalSheets,
+      accessSheets: uniqueAccessSheets.size,
+      workedSheets: uniqueWorkedSheets.size,
+    };
+  }, [selectedUser, selectedUserData, totalSheets, stats, users]);
 
   return (
     <div className="user-work-page">
@@ -201,6 +234,21 @@ function UserWork() {
 
       <section className="user-work-summary">
         <div className="summary-card">
+          <span>Total Sheets</span>
+          <strong>{sheetAccessSummary.totalSheets}</strong>
+        </div>
+
+        <div className="summary-card access">
+          <span>Access Sheets</span>
+          <strong>{sheetAccessSummary.accessSheets}</strong>
+        </div>
+
+        <div className="summary-card worked">
+          <span>Worked Sheets</span>
+          <strong>{sheetAccessSummary.workedSheets}</strong>
+        </div>
+
+        <div className="summary-card">
           <span>Total Work</span>
           <strong>{summary.total}</strong>
         </div>
@@ -239,6 +287,8 @@ function UserWork() {
                 <th>User</th>
                 <th>Email</th>
                 <th>Sheet</th>
+                <th>Access Sheets</th>
+                <th>Worked Sheets</th>
                 <th>Row ID</th>
                 <th>Status</th>
                 <th>Updated At</th>
@@ -255,6 +305,8 @@ function UserWork() {
                     <td>{item.checkedBy || "-"}</td>
                     <td>{item.checkedByEmail || "-"}</td>
                     <td>{item.sheetName || "-"}</td>
+                    <td>{item.accessSheets ?? "-"}</td>
+                    <td>{item.workedSheets ?? "-"}</td>
                     <td>{item.rowId || "-"}</td>
                     <td>
                       <span className={`user-work-status ${item.status || "pending"}`}>
@@ -270,7 +322,7 @@ function UserWork() {
 
               {!loading && filteredStats.length === 0 && (
                 <tr>
-                  <td colSpan="9" className="user-work-empty">
+                  <td colSpan="11" className="user-work-empty">
                     No work activity found.
                   </td>
                 </tr>
@@ -278,7 +330,7 @@ function UserWork() {
 
               {loading && (
                 <tr>
-                  <td colSpan="9" className="user-work-empty">
+                  <td colSpan="11" className="user-work-empty">
                     Loading user work...
                   </td>
                 </tr>

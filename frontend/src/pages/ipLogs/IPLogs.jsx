@@ -74,6 +74,12 @@ function IPLogs() {
     return "N/A";
   };
 
+  const getCheckedBy = (log) => {
+    if (log?.user?.name) return log.user.name;
+    if (log?.user?.email) return log.user.email;
+    return getValue(log, ["checkedBy", "userName", "userEmail", "email", "userId", "createdBy"]);
+  };
+
   const formatDate = (value) => {
     if (!value || value === "N/A") return "N/A";
 
@@ -115,6 +121,10 @@ function IPLogs() {
       </aside>
 
       <main className="ip-logs-main">
+        <Link to="/dashboard" className="page-back-link">
+          <FaArrowLeft /> Back
+        </Link>
+
         <header className="ip-logs-header">
           <div>
             <span className="ip-logs-badge">
@@ -202,15 +212,7 @@ function IPLogs() {
 
                       <td>{getValue(log, ["asn", "as"])}</td>
 
-                      <td>
-                        {getValue(log, [
-                          "checkedBy",
-                          "userEmail",
-                          "email",
-                          "userId",
-                          "createdBy",
-                        ])}
-                      </td>
+<td>{getCheckedBy(log)}</td>
 
                       <td>{formatDate(getValue(log, ["createdAt", "date", "timestamp"]))}</td>
                     </tr>

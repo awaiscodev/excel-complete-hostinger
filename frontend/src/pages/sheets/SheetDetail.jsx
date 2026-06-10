@@ -28,6 +28,8 @@ function deriveApiId(row, index) {
 
 function SheetDetail() {
   const { id } = useParams();
+  const loggedInUser = JSON.parse(localStorage.getItem("user") || "{}");
+  const isAdmin = loggedInUser.role === "admin" || loggedInUser.role === "ADMIN";
 
   const [sheet, setSheet] = useState(null);
   const [rows, setRows] = useState([]);
@@ -155,15 +157,15 @@ function SheetDetail() {
   const getUiAction = (status) => {
     const value = String(status || "").toLowerCase();
     if (value === "checked" || value === "complete") return "complete";
-    if (value === "invalid" || value === "skipped" || value === "rejected" || value === "unchecked") {
-      return "rejected";
-    }
+    if (value === "skipped") return "skipped";
+    if (value === "invalid" || value === "rejected" || value === "unchecked") return "rejected";
     return "pending";
   };
 
   const getApiStatus = (action) => {
     if (action === "complete") return "checked";
     if (action === "rejected") return "invalid";
+    if (action === "skipped") return "skipped";
     return "pending";
   };
 
@@ -254,11 +256,12 @@ function SheetDetail() {
 
         if (action === "complete") count.complete += 1;
         else if (action === "rejected") count.rejected += 1;
+        else if (action === "skipped") count.skipped += 1;
         else count.pending += 1;
 
         return count;
       },
-      { total: 0, complete: 0, rejected: 0, pending: 0 }
+      { total: 0, complete: 0, rejected: 0, skipped: 0, pending: 0 }
     );
   }, [normalizedRows]);
 
@@ -432,6 +435,7 @@ function SheetDetail() {
   const pillMeta = {
     pending: { label: "Pending", cls: "status-pill pending" },
     rejected: { label: "Rejected", cls: "status-pill rejected" },
+    skipped: { label: "Skipped", cls: "status-pill skipped" },
     complete: { label: "Complete", cls: "status-pill complete" },
   };
 
@@ -447,11 +451,13 @@ function SheetDetail() {
           <FaArrowLeft /> Back
         </Link>
 
-        <div className="sheet-top-actions">
-          <button type="button" disabled={exportLoading} onClick={handleExportExcel}>
-            <FaFileExcel /> {exportLoading ? "Exporting..." : "Export Excel"}
-          </button>
-        </div>
+        {isAdmin && (
+          <div className="sheet-top-actions">
+            <button type="button" disabled={exportLoading} onClick={handleExportExcel}>
+              <FaFileExcel /> {exportLoading ? "Exporting..." : "Export Excel"}
+            </button>
+          </div>
+        )}
       </div>
 
       {exportMessage && <div className="sheet-export-message">{exportMessage}</div>}
@@ -489,6 +495,7 @@ function SheetDetail() {
         <div className="status-count-card"><span>Total Rows</span><strong>{statusCounts.total}</strong></div>
         <div className="status-count-card complete"><span>Complete</span><strong>{statusCounts.complete}</strong></div>
         <div className="status-count-card rejected"><span>Rejected</span><strong>{statusCounts.rejected}</strong></div>
+        <div className="status-count-card skipped"><span>Skipped</span><strong>{statusCounts.skipped}</strong></div>
         <div className="status-count-card pending"><span>Pending</span><strong>{statusCounts.pending}</strong></div>
       </section>
 
@@ -497,6 +504,7 @@ function SheetDetail() {
           <option value="">All Status</option>
           <option value="complete">Complete</option>
           <option value="rejected">Rejected</option>
+          <option value="skipped">Skipped</option>
           <option value="pending">Pending</option>
         </select>
 
@@ -610,6 +618,14 @@ function SheetDetail() {
                 onClick={() => updateAction(popup.rowKey, "rejected", popup.apiId)}
               >
                 Reject
+              </button>
+
+              <button
+                type="button"
+                className="status-pill skipped"
+                onClick={() => updateAction(popup.rowKey, "skipped", popup.apiId)}
+              >
+                Skipped
               </button>
 
               <button

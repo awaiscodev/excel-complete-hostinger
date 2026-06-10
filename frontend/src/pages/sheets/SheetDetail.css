@@ -530,3 +530,9 @@
 }
 
 ─── End CSS ─────────────────────────────────────────────────────────── */
+
+.status-count-card.skipped strong { color: #7c3aed; }
+.status-pill.skipped { background: #8b5cf6; color: #fff; }
+@media (min-width: 801px) {
+  .status-counts-grid { grid-template-columns: repeat(5, 1fr); }
+}
