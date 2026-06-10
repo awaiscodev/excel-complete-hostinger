@@ -344,6 +344,65 @@ const checkGeneratedIpLink = async (req, res) => {
   }
 };
 
+const checkBulkGeneratedIpLinks = async (req, res) => {
+  try {
+    const input = req.body.links || req.body.proxyLinks || req.body.text || "";
+    const links = Array.isArray(input)
+      ? input
+      : String(input)
+          .split(/[\n,]+/)
+          .map((item) => item.trim())
+          .filter(Boolean);
+
+    const uniqueLinks = [...new Set(links)].slice(0, 100);
+
+    if (!uniqueLinks.length) {
+      return res.status(400).json({ success: false, message: "Please enter at least one proxy link." });
+    }
+
+    const results = [];
+
+    for (const proxyLink of uniqueLinks) {
+      try {
+        const data = await lookupProxyIpInfo(proxyLink);
+        const log = await createIpSearchLog(req.user.id, data.ip, {
+          ...data,
+          raw: { ...(data.raw || {}), sourceLink: proxyLink, lookupType: "bulk-link" },
+        });
+
+        results.push({
+          success: true,
+          input: proxyLink,
+          finalLink: proxyLink,
+          extractedIp: data.ip,
+          ...formatIpLookupResponse(data),
+          logId: log.id,
+        });
+      } catch (error) {
+        results.push({
+          success: false,
+          input: proxyLink,
+          finalLink: proxyLink,
+          error: error.message || "Link lookup failed",
+        });
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Bulk link lookup completed",
+      total: results.length,
+      results,
+    });
+  } catch (error) {
+    console.error("Bulk Generated IP Link Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Bulk link lookup failed",
+    });
+  }
+};
+
 module.exports = {
   uploadIpLinkSheet,
   getIpLinkSheets,
@@ -352,4 +411,5 @@ module.exports = {
   getIpLinkOptions,
   generateIpLink,
   checkGeneratedIpLink,
+  checkBulkGeneratedIpLinks,
 };

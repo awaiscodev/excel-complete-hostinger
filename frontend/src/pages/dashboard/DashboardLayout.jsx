@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   FaBars,
@@ -13,6 +13,9 @@ import {
   FaClipboardList,
   FaSignOutAlt,
   FaLink,
+  FaKey,
+  FaLayerGroup,
+  FaProjectDiagram,
 } from "react-icons/fa";
 import "./DashboardLayout.css";
 
@@ -25,6 +28,30 @@ function DashboardLayout() {
 
   const user = JSON.parse(localStorage.getItem("user") || "{}");
   const isAdmin = user.role === "admin" || user.role === "ADMIN";
+
+  const menuItems = useMemo(() => {
+    const baseItems = [
+      { to: "/dashboard", label: "Dashboard", icon: <FaTachometerAlt />, end: true },
+      { to: "/dashboard/sheets", label: "Sheets", icon: <FaFileExcel /> },
+      { to: "/dashboard/ip-lookup", label: "IP Lookup", icon: <FaSearchLocation /> },
+      { to: "/dashboard/bulk-ip-lookup", label: "Bulk IP", icon: <FaLayerGroup /> },
+      { to: "/dashboard/bulk-link-lookup", label: "Bulk Link", icon: <FaProjectDiagram /> },
+      { to: "/dashboard/ip-link", label: "IP Link", icon: <FaLink /> },
+    ];
+
+    if (!isAdmin) return baseItems;
+
+    return [
+      ...baseItems.slice(0, 2),
+      { to: "/dashboard/upload", label: "Upload", icon: <FaUpload /> },
+      { to: "/dashboard/access", label: "Access", icon: <FaUsersCog /> },
+      { to: "/dashboard/users", label: "Users", icon: <FaUserPlus /> },
+      { to: "/dashboard/user-work", label: "Work", icon: <FaTasks /> },
+      ...baseItems.slice(2),
+      { to: "/dashboard/ip-key-changer", label: "IP Keys", icon: <FaKey /> },
+      { to: "/dashboard/ip-logs", label: "Logs", icon: <FaClipboardList /> },
+    ];
+  }, [isAdmin]);
 
   useEffect(() => {
     localStorage.setItem("sheetVaultSidebarCollapsed", String(collapsed));
@@ -50,14 +77,16 @@ function DashboardLayout() {
     navigate("/login", { replace: true });
   };
 
+  const showText = !collapsed || mobileOpen;
+
   return (
     <div className={`app-layout ${collapsed ? "sidebar-collapsed" : ""} ${mobileOpen ? "mobile-sidebar-open" : ""}`}>
       <aside className="app-sidebar">
         <div className="app-sidebar-inner">
-          <div>
+          <div className="app-sidebar-top">
             <div className="app-sidebar-brand">
-              {(!collapsed || mobileOpen) && (
-                <div>
+              {showText && (
+                <div className="app-sidebar-title">
                   <h2>Sheet Vault</h2>
                   <span>Management Panel</span>
                 </div>
@@ -74,73 +103,26 @@ function DashboardLayout() {
             </div>
 
             <nav className="app-sidebar-nav" onClick={closeMobileSidebar}>
-              <NavLink to="/dashboard" end title="Dashboard">
-                <FaTachometerAlt />
-                {(!collapsed || mobileOpen) && <span>Dashboard</span>}
-              </NavLink>
-
-              <NavLink to="/dashboard/sheets" title="Sheets">
-                <FaFileExcel />
-                {(!collapsed || mobileOpen) && <span>Sheets</span>}
-              </NavLink>
-
-              {isAdmin && (
-                <>
-                  <NavLink to="/dashboard/upload" title="Upload Sheet">
-                    <FaUpload />
-                    {(!collapsed || mobileOpen) && <span>Upload Sheet</span>}
-                  </NavLink>
-
-                  <NavLink to="/dashboard/access" title="Access Control">
-                    <FaUsersCog />
-                    {(!collapsed || mobileOpen) && <span>Access Control</span>}
-                  </NavLink>
-
-                  <NavLink to="/dashboard/users" title="Add User">
-                    <FaUserPlus />
-                    {(!collapsed || mobileOpen) && <span>Add User</span>}
-                  </NavLink>
-
-                  <NavLink to="/dashboard/user-work" title="User Work">
-                    <FaTasks />
-                    {(!collapsed || mobileOpen) && <span>User Work</span>}
-                  </NavLink>
-                </>
-              )}
-
-              <NavLink to="/dashboard/ip-lookup" title="IP Lookup">
-                <FaSearchLocation />
-                {(!collapsed || mobileOpen) && <span>IP Lookup</span>}
-              </NavLink>
-
-              <NavLink to="/dashboard/ip-link" title="IP Link">
-                <FaLink />
-                {(!collapsed || mobileOpen) && <span>IP Link</span>}
-              </NavLink>
-
-              {isAdmin && (
-                <NavLink to="/dashboard/ip-logs" title="Lookup Logs">
-                  <FaClipboardList />
-                  {(!collapsed || mobileOpen) && <span>Lookup Logs</span>}
+              {menuItems.map((item) => (
+                <NavLink key={item.to} to={item.to} end={item.end} title={item.label}>
+                  <span className="nav-icon">{item.icon}</span>
+                  {showText && <span className="nav-text">{item.label}</span>}
                 </NavLink>
-              )}
+              ))}
             </nav>
           </div>
 
-          <button type="button" className="app-sidebar-logout" onClick={handleLogout}>
+          <button type="button" className="app-sidebar-logout" onClick={handleLogout} title="Logout">
             <FaSignOutAlt />
-            {(!collapsed || mobileOpen) && <span>Logout</span>}
+            {showText && <span>Logout</span>}
           </button>
         </div>
       </aside>
+
       {mobileOpen && <button type="button" className="sidebar-mobile-backdrop" onClick={() => setMobileOpen(false)} />}
 
       <main className="app-layout-content">
-        <button
-          type="button"
-          className="mobile-sidebar-open-btn"
-          onClick={() => setMobileOpen(true)}
-        >
+        <button type="button" className="mobile-sidebar-open-btn" onClick={() => setMobileOpen(true)}>
           <FaBars /> Menu
         </button>
         <Outlet />

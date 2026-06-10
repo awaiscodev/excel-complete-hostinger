@@ -7,6 +7,7 @@ const {
   getIpLinkOptions,
   generateIpLink,
   checkGeneratedIpLink,
+  checkBulkGeneratedIpLinks,
 } = require("../controllers/ipLink.controller");
 
 const { uploadExcel } = require("../middleware/upload.middleware");
@@ -14,34 +15,13 @@ const { protect, allowRoles } = require("../middleware/auth.middleware");
 
 const router = express.Router();
 
-router.post(
-  "/upload",
-  protect,
-  allowRoles("admin"),
-  uploadExcel.single("file"),
-  uploadIpLinkSheet
-);
-
+router.post("/upload", protect, allowRoles("admin"), uploadExcel.single("file"), uploadIpLinkSheet);
 router.get("/sheets", protect, allowRoles("admin"), getIpLinkSheets);
-
-router.patch(
-  "/sheets/:id/active",
-  protect,
-  allowRoles("admin"),
-  setActiveIpLinkSheet
-);
-
-router.delete(
-  "/sheets/:id",
-  protect,
-  allowRoles("admin"),
-  deleteIpLinkSheet
-);
-
+router.patch("/sheets/:id/active", protect, allowRoles("admin"), setActiveIpLinkSheet);
+router.delete("/sheets/:id", protect, allowRoles("admin"), deleteIpLinkSheet);
 router.get("/options", protect, getIpLinkOptions);
-
 router.post("/generate", protect, generateIpLink);
-
 router.post("/check-proxy", protect, checkGeneratedIpLink);
+router.post("/bulk-check-proxy", protect, checkBulkGeneratedIpLinks);
 
 module.exports = router;

@@ -1,0 +1,119 @@
+.bulk-page { padding: 24px; min-height: 100vh; background: #f4f7fb; color: #0f172a; }
+.bulk-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.bulk-topbar span, .bulk-back { display: inline-flex; align-items: center; gap: 8px; font-weight: 900; color: #1e293b; text-decoration: none; }
+.bulk-back { padding: 10px 14px; border-radius: 14px; background: #fff; border: 1px solid #e2e8f0; box-shadow: 0 10px 24px rgba(15,23,42,.06); }
+.bulk-hero { display: flex; justify-content: space-between; gap: 18px; align-items: center; padding: 24px; border-radius: 24px; color: #fff; background: linear-gradient(135deg, #0f172a, #1d4ed8); box-shadow: 0 24px 60px rgba(15,23,42,.18); }
+.bulk-badge { display: inline-flex; gap: 8px; align-items: center; padding: 8px 12px; border-radius: 999px; background: rgba(255,255,255,.13); font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: .5px; }
+.bulk-hero h1 { margin: 14px 0 8px; font-size: 34px; line-height: 1; }
+.bulk-hero p { margin: 0; color: #dbeafe; font-weight: 700; }
+.bulk-count { min-width: 138px; padding: 18px; border-radius: 20px; background: rgba(255,255,255,.14); text-align: center; border: 1px solid rgba(255,255,255,.16); }
+.bulk-count strong { display: block; font-size: 36px; }
+.bulk-count span { color: #dbeafe; font-weight: 900; font-size: 12px; text-transform: uppercase; }
+.bulk-card, .bulk-table-card { margin-top: 20px; padding: 22px; border-radius: 24px; background: #fff; border: 1px solid #e2e8f0; box-shadow: 0 20px 50px rgba(15,23,42,.08); }
+.bulk-card label { display: block; margin-bottom: 10px; font-size: 13px; font-weight: 950; color: #334155; text-transform: uppercase; letter-spacing: .5px; }
+.bulk-card textarea { width: 100%; resize: vertical; border: 1px solid #dbe3ef; border-radius: 18px; padding: 16px; font-size: 15px; font-weight: 700; outline: none; background: #f8fafc; color: #0f172a; }
+.bulk-card textarea:focus { border-color: #2563eb; box-shadow: 0 0 0 4px rgba(37,99,235,.12); background: #fff; }
+.bulk-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
+.bulk-actions button { border: 0; border-radius: 14px; padding: 12px 18px; font-weight: 950; background: #2563eb; color: #fff; cursor: pointer; }
+.bulk-actions button:disabled { opacity: .65; cursor: not-allowed; }
+.bulk-actions .secondary { background: #e2e8f0; color: #0f172a; }
+.bulk-message { margin-top: 14px; border-radius: 14px; padding: 12px 14px; background: #fee2e2; color: #991b1b; font-weight: 900; }
+.bulk-message.success { background: #dcfce7; color: #166534; }
+.bulk-table-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+.bulk-table-head h2 { margin: 0; display: inline-flex; align-items: center; gap: 10px; font-size: 20px; }
+.bulk-table-head span { font-weight: 950; color: #64748b; }
+.bulk-table-wrap { overflow: auto; border-radius: 18px; border: 1px solid #e2e8f0; }
+.bulk-table { width: 100%; border-collapse: collapse; min-width: 1150px; }
+.bulk-table th { text-align: left; background: #f1f5f9; color: #334155; font-size: 12px; text-transform: uppercase; letter-spacing: .45px; padding: 13px 14px; }
+.bulk-table td { padding: 13px 14px; border-top: 1px solid #e2e8f0; font-weight: 750; color: #0f172a; max-width: 280px; word-break: break-word; }
+.bulk-table tr.failed td { background: #fff7ed; color: #9a3412; }
+.bulk-empty { text-align: center; padding: 38px 18px; color: #64748b; }
+.bulk-empty svg { font-size: 34px; color: #2563eb; }
+.bulk-empty h3 { margin: 12px 0 6px; color: #0f172a; }
+@media (max-width: 760px) { .bulk-page { padding: 16px; } .bulk-hero { align-items: flex-start; flex-direction: column; } .bulk-hero h1 { font-size: 28px; } }
+
+/* Final table and header polish */
+.bulk-page {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.bulk-hero {
+  border-radius: 28px;
+  background: linear-gradient(135deg, #0f172a, #1d4ed8);
+}
+
+.bulk-card,
+.bulk-table-card {
+  border-radius: 24px;
+}
+
+.bulk-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.bulk-table {
+  min-width: 1900px;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.bulk-table th,
+.bulk-table td {
+  border-right: 1px solid #dbe3ef;
+  border-bottom: 1px solid #e7edf6;
+}
+
+.bulk-table th:last-child,
+.bulk-table td:last-child {
+  border-right: 0;
+}
+
+.bulk-table th {
+  padding: 14px 16px;
+  white-space: nowrap;
+}
+
+.bulk-table td {
+  padding: 14px 16px;
+  max-width: none;
+  word-break: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+.bulk-table th:nth-child(1), .bulk-table td:nth-child(1) { width: 90px; }
+.bulk-table th:nth-child(2), .bulk-table td:nth-child(2) { width: 180px; }
+.bulk-table th:nth-child(3), .bulk-table td:nth-child(3) { width: 125px; }
+.bulk-table th:nth-child(4), .bulk-table td:nth-child(4) { width: 150px; }
+.bulk-table th:nth-child(5), .bulk-table td:nth-child(5) { width: 165px; }
+.bulk-table th:nth-child(6), .bulk-table td:nth-child(6) { width: 110px; }
+.bulk-table th:nth-child(7), .bulk-table td:nth-child(7) { width: 180px; }
+.bulk-table th:nth-child(8), .bulk-table td:nth-child(8) { width: 280px; }
+.bulk-table th:nth-child(9), .bulk-table td:nth-child(9) { width: 135px; }
+.bulk-table th:nth-child(10), .bulk-table td:nth-child(10) { width: 145px; }
+.bulk-table th:nth-child(11), .bulk-table td:nth-child(11) { width: 270px; }
+.bulk-table th:nth-child(12), .bulk-table td:nth-child(12),
+.bulk-table th:nth-child(13), .bulk-table td:nth-child(13),
+.bulk-table th:nth-child(14), .bulk-table td:nth-child(14),
+.bulk-table th:nth-child(15), .bulk-table td:nth-child(15) { width: 120px; }
+.bulk-table th:nth-child(16), .bulk-table td:nth-child(16) { width: 160px; }
+
+/* Bulk link has one extra first link column */
+.bulk-page .bulk-table th:first-child,
+.bulk-page .bulk-table td:first-child {
+  width: 260px;
+}
+
+@media (max-width: 760px) {
+  .bulk-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .bulk-actions button {
+    width: 100%;
+  }
+}

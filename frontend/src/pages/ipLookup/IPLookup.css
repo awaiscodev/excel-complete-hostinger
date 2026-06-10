@@ -288,3 +288,25 @@
     grid-template-columns: 1fr;
   }
 }
+/* Final common blue page header */
+.ip-lookup-header {
+  border-radius: 28px;
+  padding: 28px;
+  color: #fff;
+  background: linear-gradient(135deg, #0f172a, #1d4ed8);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
+}
+
+.ip-lookup-badge {
+  background: rgba(255, 255, 255, 0.16);
+  color: #dbeafe;
+}
+
+.ip-lookup-header h1 {
+  color: #fff;
+}
+
+.ip-lookup-header p {
+  color: #dbeafe;
+  font-weight: 750;
+}

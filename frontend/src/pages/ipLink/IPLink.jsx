@@ -382,7 +382,7 @@ function IPLink() {
       setIpDetails(result);
       setMessage(
         result?.score !== undefined && result?.score !== null && result?.score !== ""
-          ? `IP lookup successful. Score: ${result.score}/100`
+          ? `IP Score: ${result.score}`
           : "IP lookup successful."
       );
     } catch (err) {
@@ -568,7 +568,7 @@ function IPLink() {
                   card.type === "boolean"
                     ? formatBooleanValue(value)
                     : card.type === "score" && value !== "N/A"
-                    ? `${value}/100`
+                    ? `${value}`
                     : value;
 
                 return (

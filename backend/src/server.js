@@ -1,5 +1,3 @@
-// backend/src/server.js
-
 const express = require("express");
 const cors = require("cors");
 const dotenv = require("dotenv");
@@ -9,6 +7,7 @@ const userRoutes = require("./routes/user.routes");
 const sheetRoutes = require("./routes/sheet.routes");
 const ipRoutes = require("./routes/ip.routes");
 const ipLinkRoutes = require("./routes/ipLink.routes");
+const ipKeyRoutes = require("./routes/ipKey.routes");
 
 dotenv.config();
 
@@ -26,6 +25,7 @@ app.use("/api/users", userRoutes);
 app.use("/api/sheets", sheetRoutes);
 app.use("/api/ip", ipRoutes);
 app.use("/api/ip-links", ipLinkRoutes);
+app.use("/api/ip-keys", ipKeyRoutes);
 
 const PORT = process.env.PORT || 5000;
 

@@ -1,233 +1,363 @@
-.ip-logs-page {
-  min-height: 100vh;
-  display: flex;
-  background: #f4f6f8;
-}
-
-.ip-logs-sidebar {
-  width: 230px;
-  min-height: 100vh;
-  padding: 22px 20px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  background: #0f172a;
-  color: #ffffff;
-}
-
-.ip-logs-logo {
-  margin-bottom: 28px;
-  font-size: 22px;
-  font-weight: 900;
-}
-
-.ip-logs-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.ip-logs-nav a {
-  padding: 12px 14px;
-  border-radius: 13px;
-  color: #cbd5e1;
-  font-size: 15px;
-  font-weight: 800;
-  text-decoration: none;
-}
-
-.ip-logs-nav a:hover,
-.ip-logs-nav a.active {
-  background: #2563eb;
-  color: #ffffff;
-}
-
-.ip-logs-back {
+.ip-logs-main {
   width: 100%;
-  padding: 12px 14px;
+  min-height: 100vh;
+  padding: 24px 28px;
+  overflow-x: hidden;
+  background: linear-gradient(135deg, #f8fbff 0%, #eef3fa 52%, #f7f9fc 100%);
+  color: #0f172a;
+}
+
+.ip-logs-topbar {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.page-back-link,
+.ip-logs-topbar button {
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  gap: 9px;
-  border-radius: 13px;
-  background: #1e293b;
-  color: #ffffff;
-  font-size: 15px;
-  font-weight: 800;
+  gap: 8px;
+  border-radius: 14px;
+  border: 1px solid #dbe3ef;
+  padding: 0 16px;
+  background: #fff;
+  color: #0f172a;
+  font-weight: 950;
   text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06);
 }
 
-.ip-logs-back:hover {
+.ip-logs-topbar button {
   background: #2563eb;
-}
-
-.ip-logs-main {
-  flex: 1;
-  padding: 18px 22px;
-  overflow: auto;
+  color: #fff;
+  border-color: #2563eb;
 }
 
 .ip-logs-header {
-  margin-bottom: 14px;
-  padding: 20px 22px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  background: #ffffff;
-  border-radius: 18px;
-  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.07);
+  margin-bottom: 18px;
+  padding: 28px;
+  border-radius: 28px;
+  color: #fff;
+  background: linear-gradient(135deg, #0f172a, #1d4ed8);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
 }
 
 .ip-logs-badge {
   width: fit-content;
-  margin-bottom: 10px;
-  padding: 7px 11px;
-  display: flex;
+  margin-bottom: 12px;
+  padding: 8px 14px;
+  display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   border-radius: 999px;
-  background: #eff6ff;
-  color: #2563eb;
+  background: rgba(255, 255, 255, 0.16);
+  color: #dbeafe;
   font-size: 13px;
-  font-weight: 900;
+  font-weight: 950;
 }
 
 .ip-logs-header h1 {
-  margin: 0 0 5px;
-  color: #111827;
-  font-size: 30px;
-  line-height: 1.05;
+  margin: 0 0 8px;
+  color: #fff;
+  font-size: 34px;
+  line-height: 1;
 }
 
 .ip-logs-header p {
   margin: 0;
-  color: #64748b;
-  font-size: 14px;
-}
-
-.ip-logs-header button {
-  min-width: 130px;
-  height: 44px;
-  border: none;
-  border-radius: 13px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  background: #2563eb;
-  color: #ffffff;
-  font-size: 14px;
-  font-weight: 900;
-  cursor: pointer;
-}
-
-.ip-logs-header button:hover {
-  background: #1d4ed8;
-}
-
-.ip-logs-header button:disabled {
-  cursor: not-allowed;
-  opacity: 0.7;
+  color: #dbeafe;
+  font-size: 15px;
+  font-weight: 750;
 }
 
 .ip-logs-stats {
-  margin-bottom: 14px;
+  margin-bottom: 18px;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ip-logs-stat-card,
+.ip-logs-filter-card,
+.ip-logs-table-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 22px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
 }
 
 .ip-logs-stat-card {
-  padding: 16px;
-  background: #ffffff;
-  border-radius: 16px;
-  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.055);
+  padding: 18px;
 }
 
 .ip-logs-stat-card span {
   display: block;
-  margin-bottom: 7px;
+  margin-bottom: 8px;
   color: #64748b;
-  font-size: 12px;
-  font-weight: 900;
+  font-size: 13px;
+  font-weight: 950;
+  text-transform: uppercase;
 }
 
 .ip-logs-stat-card strong {
-  color: #111827;
-  font-size: 24px;
+  color: #0f172a;
+  font-size: 30px;
   line-height: 1;
 }
 
-.ip-logs-message {
-  margin-bottom: 14px;
-  padding: 12px 14px;
-  border-radius: 13px;
-  background: #fef2f2;
-  color: #b91c1c;
+.ip-logs-filter-card {
+  margin-bottom: 18px;
+  padding: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  align-items: end;
+  gap: 18px;
+}
+
+.ip-logs-filter-grid {
+  display: grid;
+  grid-template-columns: minmax(300px, 1.4fr) minmax(230px, 0.9fr) minmax(230px, 0.9fr);
+  gap: 16px;
+  align-items: end;
+}
+
+.ip-logs-filter-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #334155;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 950;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ip-logs-filter-grid input,
+.ip-logs-filter-grid select {
+  width: 100%;
+  min-height: 54px;
+  border: 1px solid #dbe3ef;
+  border-radius: 16px;
+  padding: 0 16px;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 850;
+  outline: none;
+}
+
+.ip-logs-filter-grid input:focus,
+.ip-logs-filter-grid select:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+  background: #fff;
+}
+
+.ip-logs-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: end;
+}
+
+.ip-logs-export-btn,
+.ip-logs-delete-btn {
+  height: 54px;
+  width: 100%;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 16px;
+  padding: 0 16px;
+  font-weight: 950;
+  cursor: pointer;
+}
+
+.ip-logs-export-btn {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.ip-logs-delete-btn {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.ip-logs-export-btn:disabled,
+.ip-logs-delete-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ip-logs-message {
+  margin-bottom: 16px;
+  padding: 13px 15px;
+  border-radius: 15px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-weight: 900;
 }
 
 .ip-logs-table-card {
-  min-height: 340px;
-  background: #ffffff;
-  border-radius: 18px;
-  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.055);
   overflow: hidden;
 }
 
 .ip-logs-table-wrap {
   width: 100%;
   overflow-x: auto;
+  border-radius: 22px;
 }
 
 .ip-logs-table {
   width: 100%;
-  border-collapse: collapse;
-  min-width: 1050px;
+  min-width: 1880px;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.ip-logs-table th,
+.ip-logs-table td {
+  border-right: 1px solid #dbe3ef;
+  border-bottom: 1px solid #e7edf6;
+  text-align: left;
+}
+
+.ip-logs-table th:last-child,
+.ip-logs-table td:last-child {
+  border-right: 0;
 }
 
 .ip-logs-table th {
-  padding: 15px 14px;
-  background: #f8fafc;
-  color: #475569;
+  padding: 14px 16px;
+  background: #f1f5f9;
+  color: #334155;
   font-size: 12px;
-  font-weight: 900;
-  text-align: left;
+  font-weight: 950;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   white-space: nowrap;
-  border-bottom: 1px solid #e5e7eb;
 }
 
 .ip-logs-table td {
-  padding: 14px;
-  color: #111827;
-  font-size: 13px;
-  font-weight: 700;
-  border-bottom: 1px solid #eef2f7;
+  padding: 14px 16px;
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.35;
   vertical-align: middle;
+  overflow-wrap: anywhere;
 }
 
 .ip-logs-table tr:hover td {
   background: #f8fafc;
 }
 
+.ip-logs-table th:nth-child(1),
+.ip-logs-table td:nth-child(1) {
+  width: 86px;
+}
+
+.ip-logs-table th:nth-child(2),
+.ip-logs-table td:nth-child(2) {
+  width: 170px;
+}
+
+.ip-logs-table th:nth-child(3),
+.ip-logs-table td:nth-child(3) {
+  width: 120px;
+}
+
+.ip-logs-table th:nth-child(4),
+.ip-logs-table td:nth-child(4) {
+  width: 150px;
+}
+
+.ip-logs-table th:nth-child(5),
+.ip-logs-table td:nth-child(5) {
+  width: 160px;
+}
+
+.ip-logs-table th:nth-child(6),
+.ip-logs-table td:nth-child(6) {
+  width: 110px;
+}
+
+.ip-logs-table th:nth-child(7),
+.ip-logs-table td:nth-child(7) {
+  width: 175px;
+}
+
+.ip-logs-table th:nth-child(8),
+.ip-logs-table td:nth-child(8) {
+  width: 250px;
+}
+
+.ip-logs-table th:nth-child(9),
+.ip-logs-table td:nth-child(9) {
+  width: 130px;
+}
+
+.ip-logs-table th:nth-child(10),
+.ip-logs-table td:nth-child(10) {
+  width: 140px;
+}
+
+.ip-logs-table th:nth-child(11),
+.ip-logs-table td:nth-child(11) {
+  width: 260px;
+}
+
+.ip-logs-table th:nth-child(12),
+.ip-logs-table td:nth-child(12),
+.ip-logs-table th:nth-child(13),
+.ip-logs-table td:nth-child(13),
+.ip-logs-table th:nth-child(14),
+.ip-logs-table td:nth-child(14),
+.ip-logs-table th:nth-child(15),
+.ip-logs-table td:nth-child(15) {
+  width: 115px;
+}
+
+.ip-logs-table th:nth-child(16),
+.ip-logs-table td:nth-child(16) {
+  width: 150px;
+}
+
+.ip-logs-table th:nth-child(17),
+.ip-logs-table td:nth-child(17) {
+  width: 150px;
+}
+
+.ip-logs-table th:nth-child(18),
+.ip-logs-table td:nth-child(18) {
+  width: 190px;
+}
+
 .ip-table-main {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #111827;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .ip-table-main svg {
-  color: #2563eb;
   flex-shrink: 0;
+  color: #2563eb;
 }
 
 .ip-logs-empty {
-  min-height: 340px;
-  padding: 40px 20px;
+  min-height: 320px;
+  padding: 44px 20px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -249,40 +379,149 @@
 .ip-logs-empty h3 {
   margin: 0 0 6px;
   color: #111827;
-  font-size: 19px;
 }
 
-.ip-logs-empty p {
+.ip-delete-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.68);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ip-delete-modal {
+  width: min(460px, 100%);
+  padding: 30px;
+  border-radius: 26px;
+  background: #ffffff;
+  text-align: center;
+  box-shadow: 0 30px 90px rgba(15, 23, 42, 0.35);
+  animation: ipDeletePop 0.22s ease;
+}
+
+.ip-delete-modal-icon {
+  width: 74px;
+  height: 74px;
+  margin: 0 auto 18px;
+  border-radius: 22px;
+  background: #fee2e2;
+  color: #dc2626;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+}
+
+.ip-delete-modal h3 {
+  margin: 0 0 10px;
+  color: #0f172a;
+  font-size: 26px;
+  font-weight: 950;
+}
+
+.ip-delete-modal p {
   margin: 0;
   color: #64748b;
-  font-size: 14px;
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.6;
 }
 
-@media (max-width: 1000px) {
-  .ip-logs-page {
-    flex-direction: column;
+.ip-delete-modal p strong {
+  color: #dc2626;
+}
+
+.ip-delete-modal-actions {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.ip-delete-modal-actions button {
+  height: 52px;
+  border: 0;
+  border-radius: 15px;
+  font-weight: 950;
+  cursor: pointer;
+}
+
+.ip-delete-cancel-btn {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.ip-delete-confirm-btn {
+  background: linear-gradient(135deg, #dc2626, #ef4444);
+  color: #ffffff;
+  box-shadow: 0 14px 28px rgba(220, 38, 38, 0.25);
+}
+
+.ip-delete-modal-actions button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+@keyframes ipDeletePop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.94);
   }
 
-  .ip-logs-sidebar {
-    width: 100%;
-    min-height: auto;
-    gap: 22px;
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 1300px) {
+  .ip-logs-filter-card {
+    grid-template-columns: 1fr;
   }
 
+  .ip-logs-actions {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .ip-logs-stats,
+  .ip-logs-filter-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 640px) {
   .ip-logs-main {
-    padding: 16px;
+    padding: 14px;
+  }
+
+  .ip-logs-topbar {
+    align-items: stretch;
+    flex-direction: column;
   }
 
   .ip-logs-header {
-    align-items: flex-start;
-    flex-direction: column;
+    padding: 22px;
+    border-radius: 22px;
   }
 
-  .ip-logs-header button {
-    width: 100%;
+  .ip-logs-header h1 {
+    font-size: 28px;
   }
 
-  .ip-logs-stats {
+  .ip-logs-stats,
+  .ip-logs-filter-grid,
+  .ip-logs-actions,
+  .ip-delete-modal-actions {
     grid-template-columns: 1fr;
+  }
+
+  .ip-delete-modal {
+    padding: 24px;
   }
 }

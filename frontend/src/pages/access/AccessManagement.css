@@ -857,3 +857,137 @@
     width: 100%;
   }
 }
+/* Final responsive and blue header polish */
+.access-page {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.access-header {
+  border-radius: 28px;
+  padding: 28px;
+  background: linear-gradient(135deg, #0f172a, #1d4ed8);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
+}
+
+.access-badge {
+  background: rgba(255, 255, 255, 0.16);
+  color: #dbeafe;
+}
+
+.access-header h1,
+.access-header p {
+  color: #fff;
+}
+
+.access-header p {
+  color: #dbeafe;
+  font-weight: 750;
+}
+
+.access-header .add-user-link,
+.user-top-bar .admin-profile-btn {
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #fff;
+}
+
+.create-user-form {
+  align-items: center;
+}
+
+.user-top-bar {
+  margin-bottom: 16px;
+}
+
+.access-detail-table {
+  min-width: 760px;
+}
+
+.access-list-card {
+  overflow: hidden;
+}
+
+.access-list-card > .access-detail-table,
+.access-list-card .access-detail-table {
+  display: table;
+}
+
+.sheet-user-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  overflow: visible;
+}
+
+.sheet-user-card {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  grid-template-columns: 46px minmax(0, 1fr) 120px;
+}
+
+.user-info h4,
+.user-info p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 800px) {
+  .access-page {
+    width: 100%;
+    padding: 12px;
+  }
+
+  .access-header,
+  .access-panel,
+  .access-list-card,
+  .create-user-card {
+    border-radius: 18px;
+    padding: 16px;
+  }
+
+  .access-header h1 {
+    font-size: 26px;
+  }
+
+  .create-user-form {
+    grid-template-columns: 1fr;
+  }
+
+  .email-domain-field {
+    min-width: 0;
+  }
+
+  .email-domain-field input {
+    min-width: 0;
+  }
+
+  .email-domain-field span {
+    font-size: 11px;
+    padding: 0 8px;
+  }
+
+  .access-summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sheet-user-card {
+    grid-template-columns: 38px minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .sheet-user-card .user-remove-btn {
+    grid-column: 1 / -1;
+  }
+
+  .access-detail-table-wrap,
+  .access-list-card {
+    overflow-x: auto;
+  }
+
+  .table-actions {
+    flex-wrap: nowrap;
+  }
+}

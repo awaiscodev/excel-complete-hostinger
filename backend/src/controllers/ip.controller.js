@@ -1,13 +1,26 @@
-// backend/src/controllers/ip.controller.js
-
 const prisma = require("../config/prisma");
 
-const SCAMALYTICS_USERNAME =
-  process.env.SCAMALYTICS_USERNAME || "6a289fe50f8bf";
+const SCAMALYTICS_API_BASE_URL =
+  process.env.SCAMALYTICS_API_BASE_URL || "https://api11.scamalytics.com/v3";
 
-const SCAMALYTICS_API_KEY =
-  process.env.SCAMALYTICS_API_KEY ||
-  "e1e526d68827f2deb62fc693b895122ba45420b6745ecc415b2f6d650cef90d6";
+const getActiveScamalyticsKey = async () => {
+  const activeKey = await prisma.ipApiKey.findFirst({
+    where: { isActive: true },
+    orderBy: { updatedAt: "desc" },
+  });
+
+  if (activeKey) return activeKey;
+
+  if (process.env.SCAMALYTICS_USERNAME && process.env.SCAMALYTICS_API_KEY) {
+    return {
+      id: null,
+      username: process.env.SCAMALYTICS_USERNAME,
+      apiKey: process.env.SCAMALYTICS_API_KEY,
+    };
+  }
+
+  return null;
+};
 
 const getCurrentTimeByTimezone = (timezone) => {
   if (!timezone) return null;
@@ -30,99 +43,80 @@ const toBoolean = (value) => {
   return ["yes", "true", "1", "y", "enabled", "detected"].includes(text);
 };
 
+const buildScamalyticsUrl = (ip, username, apiKey) => {
+  const baseUrl = SCAMALYTICS_API_BASE_URL.replace(/\/$/, "");
+
+  return `${baseUrl}/${encodeURIComponent(username)}/?key=${encodeURIComponent(
+    apiKey
+  )}&ip=${encodeURIComponent(ip)}`;
+};
+
 const normalizeScamalyticsData = (payload = {}, ip = "") => {
+  const scam = payload.scamalytics || payload;
+
   const score =
-    payload.score ??
-    payload.scamalytics_score ??
-    payload.fraud_score ??
-    payload.risk_score ??
-    payload.ip_score ??
+    scam.scamalytics_score ??
+    scam.score ??
+    scam.fraud_score ??
+    scam.risk_score ??
+    scam.ip_score ??
+    scam.fraudScore ??
     null;
 
   return {
-    score: score === null || score === undefined || score === "" ? null : String(score),
-    risk: payload.risk || payload.risk_level || null,
+    score:
+      score === null || score === undefined || score === ""
+        ? null
+        : String(score),
+
+    risk:
+      scam.scamalytics_risk ||
+      scam.risk ||
+      scam.risk_level ||
+      scam.riskLevel ||
+      null,
 
     proxy:
-      toBoolean(payload.is_proxy) ||
-      toBoolean(payload.public_proxy) ||
-      toBoolean(payload.web_proxy) ||
-      toBoolean(payload.proxy),
+      toBoolean(scam.scamalytics_proxy?.is_datacenter) ||
+      toBoolean(scam.scamalytics_proxy?.is_vpn) ||
+      toBoolean(scam.is_proxy) ||
+      toBoolean(scam.public_proxy) ||
+      toBoolean(scam.web_proxy) ||
+      toBoolean(scam.proxy),
 
     vpn:
-      toBoolean(payload.is_vpn) ||
-      toBoolean(payload.anonymizing_vpn) ||
-      toBoolean(payload.vpn),
+      toBoolean(scam.scamalytics_proxy?.is_vpn) ||
+      toBoolean(scam.is_vpn) ||
+      toBoolean(scam.anonymizing_vpn) ||
+      toBoolean(scam.vpn),
 
     tor:
-      toBoolean(payload.is_tor) ||
-      toBoolean(payload.tor) ||
-      toBoolean(payload.tor_exit_node),
+      toBoolean(scam.is_tor) ||
+      toBoolean(scam.tor) ||
+      toBoolean(scam.tor_exit_node),
 
     hosting:
-      toBoolean(payload.is_datacenter) ||
-      toBoolean(payload.datacenter) ||
-      toBoolean(payload.server) ||
-      toBoolean(payload.is_server) ||
-      toBoolean(payload.hosting),
+      toBoolean(scam.scamalytics_proxy?.is_datacenter) ||
+      toBoolean(scam.is_datacenter) ||
+      toBoolean(scam.datacenter) ||
+      toBoolean(scam.server) ||
+      toBoolean(scam.is_server) ||
+      toBoolean(scam.hosting),
 
     source: "Scamalytics",
-    url: payload.scamalytics_url || `https://scamalytics.com/ip/${ip}`,
+    url:
+      scam.scamalytics_url ||
+      payload.scamalytics_url ||
+      `https://scamalytics.com/ip/${ip}`,
     raw: payload,
   };
 };
 
 const performScamalyticsLookup = async (ip) => {
-  try {
-    const response = await fetch(
-      `https://scamalytics.com/ip/${encodeURIComponent(ip)}`,
-      {
-        headers: {
-          "User-Agent": "Mozilla/5.0",
-          Accept: "text/html",
-        },
-      }
-    );
+  const activeKey = await getActiveScamalyticsKey();
 
-    const html = await response.text();
-
-    console.log("SCAM STATUS:", response.status);
-console.log("HTML LENGTH:", html.length);
-console.log("HAS FRAUD SCORE:", html.includes("Fraud Score"));
-console.log("FIRST 500:", html.substring(0, 500));
-
-    const scoreMatch =
-      html.match(/Fraud Score:\s*(\d+)/i) ||
-      html.match(/Fraud Score[^0-9]*(\d+)/i);
-
-    const score = scoreMatch ? scoreMatch[1] : null;
-
-    const proxy =
-      /Public Proxy[\s\S]{0,100}?Yes/i.test(html) ||
-      /Web Proxy[\s\S]{0,100}?Yes/i.test(html);
-
-    const vpn =
-      /Anonymizing VPN[\s\S]{0,100}?Yes/i.test(html);
-
-    const tor =
-      /Tor Exit Node[\s\S]{0,100}?Yes/i.test(html);
-
-    const hosting =
-      /Server[\s\S]{0,100}?Yes/i.test(html);
-
-    return {
-      score,
-      risk: null,
-      proxy,
-      vpn,
-      tor,
-      hosting,
-      source: "Scamalytics",
-      url: `https://scamalytics.com/ip/${ip}`,
-      raw: null,
-    };
-  } catch (error) {
-    console.log("Scamalytics Scrape Error:", error.message);
+  if (!activeKey) {
+    console.log("Scamalytics skipped: no active key found");
 
     return {
       score: null,
@@ -132,8 +126,103 @@ console.log("FIRST 500:", html.substring(0, 500));
       tor: false,
       hosting: false,
       source: "Scamalytics",
-      url: `https://scamalytics.com/ip/${ip}`,
+      url: null,
       raw: null,
+    };
+  }
+
+  const url = buildScamalyticsUrl(ip, activeKey.username, activeKey.apiKey);
+
+  try {
+    const response = await fetch(url, {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        "User-Agent": "Excel-Dashboard/1.0",
+      },
+    });
+
+    const rawText = await response.text();
+
+    console.log("========== SCAMALYTICS DEBUG ==========");
+    console.log("URL:", url.replace(activeKey.apiKey, "HIDDEN_API_KEY"));
+    console.log("Status:", response.status);
+    console.log("Content-Type:", response.headers.get("content-type"));
+    console.log("Response First 1000:");
+    console.log(rawText.substring(0, 1000));
+    console.log("=======================================");
+
+    let payload;
+
+    try {
+      payload = JSON.parse(rawText);
+    } catch {
+      console.error(
+        "Scamalytics API Error: Invalid JSON response from Scamalytics API"
+      );
+
+      return {
+        score: null,
+        risk: null,
+        proxy: false,
+        vpn: false,
+        tor: false,
+        hosting: false,
+        source: "Scamalytics",
+        url,
+        raw: {
+          error: "Invalid JSON response from Scamalytics API",
+          status: response.status,
+          response: rawText.substring(0, 1000),
+        },
+      };
+    }
+
+    const credits = payload.scamalytics?.credits || payload.credits;
+
+    if (activeKey.id && credits) {
+      await prisma.ipApiKey.update({
+        where: { id: activeKey.id },
+        data: {
+          creditsUsed: Number(credits.used || 0),
+          creditsRemain: Number(credits.remaining || 0),
+          lastCheckedAt: new Date(),
+        },
+      });
+    }
+
+    if (!response.ok) {
+      console.error("Scamalytics API Error:", payload);
+
+      return {
+        score: null,
+        risk: null,
+        proxy: false,
+        vpn: false,
+        tor: false,
+        hosting: false,
+        source: "Scamalytics",
+        url,
+        raw: payload,
+      };
+    }
+
+    return normalizeScamalyticsData(payload, ip);
+  } catch (error) {
+    console.error("Scamalytics API Fetch Error:", error.message);
+
+    return {
+      score: null,
+      risk: null,
+      proxy: false,
+      vpn: false,
+      tor: false,
+      hosting: false,
+      source: "Scamalytics",
+      url,
+      raw: {
+        error: error.message,
+      },
     };
   }
 };
@@ -148,7 +237,7 @@ const performIpLookup = async (ip) => {
   }
 
   const [ipInfoResponse, scamalytics] = await Promise.all([
-    fetch(`https://ipinfo.io/${ip}/json?token=${token}`),
+    fetch(`https://ipinfo.io/${encodeURIComponent(ip)}/json?token=${token}`),
     performScamalyticsLookup(ip),
   ]);
 
@@ -213,7 +302,9 @@ const formatIpLookupResponse = (data) => {
   return {
     score: data.score ?? null,
     fraudScore: data.score ?? null,
+    scamalytics_score: data.score ?? null,
     risk: data.risk ?? null,
+
     ip: data.ip,
     country: data.country,
     state: data.state || data.region,
@@ -232,6 +323,7 @@ const formatIpLookupResponse = (data) => {
     lon: data.longitude,
     loc: data.loc,
     asn: data.asn || data.org || data.isp,
+
     proxy: Boolean(data.proxy),
     vpn: Boolean(data.vpn),
     tor: Boolean(data.tor),
@@ -240,6 +332,7 @@ const formatIpLookupResponse = (data) => {
     isVpn: Boolean(data.vpn),
     isTor: Boolean(data.tor),
     isHosting: Boolean(data.hosting),
+
     proxyVpnSource: data.proxyVpnSource || "Scamalytics",
     scamalyticsUrl: data.scamalyticsUrl || null,
   };
@@ -300,10 +393,10 @@ const lookupIpFromSheetRow = async (req, res) => {
 
     const ip =
       row.rowData["IP Address"] ||
-      row.rowData["ip"] ||
-      row.rowData["IP"] ||
-      row.rowData["Ip"] ||
-      row.rowData["ip_address"];
+      row.rowData.ip ||
+      row.rowData.IP ||
+      row.rowData.Ip ||
+      row.rowData.ip_address;
 
     if (!ip) {
       return res.status(400).json({
@@ -334,9 +427,60 @@ const lookupIpFromSheetRow = async (req, res) => {
   }
 };
 
+const lookupBulkIps = async (req, res) => {
+  try {
+    const input = req.body.ips || req.body.ipList || req.body.bulkIps || req.body.text || "";
+    const ips = Array.isArray(input)
+      ? input
+      : String(input)
+          .split(/[\n,\s]+/)
+          .map((item) => item.trim())
+          .filter(Boolean);
+
+    const uniqueIps = [...new Set(ips)].slice(0, 200);
+
+    if (!uniqueIps.length) {
+      return res.status(400).json({ success: false, message: "Please enter at least one IP." });
+    }
+
+    const results = [];
+
+    for (const ip of uniqueIps) {
+      try {
+        const data = await performIpLookup(ip);
+        await createIpSearchLog(req.user.id, ip, data);
+        results.push({ success: true, input: ip, ...formatIpLookupResponse(data) });
+      } catch (error) {
+        results.push({
+          success: false,
+          input: ip,
+          ip,
+          error: error.message || "Lookup failed",
+        });
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Bulk IP lookup completed",
+      total: results.length,
+      results,
+    });
+  } catch (error) {
+    console.error("Bulk IP Lookup Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Bulk IP lookup failed",
+    });
+  }
+};
+
 const getIpLogs = async (req, res) => {
   try {
-    const whereCondition = req.user.role === "admin" ? {} : { userId: req.user.id };
+    const whereCondition =
+      req.user.role === "admin" || req.user.role === "ADMIN"
+        ? {}
+        : { userId: req.user.id };
 
     const logs = await prisma.ipSearchLog.findMany({
       where: whereCondition,
@@ -365,10 +509,45 @@ const getIpLogs = async (req, res) => {
   }
 };
 
+const deleteIpLogs = async (req, res) => {
+  try {
+    if (!(req.user.role === "admin" || req.user.role === "ADMIN")) {
+      return res.status(403).json({ success: false, message: "Admin access required" });
+    }
+
+    const ids = Array.isArray(req.body.ids)
+      ? req.body.ids.map((id) => Number(id)).filter(Boolean)
+      : [];
+
+    if (!ids.length) {
+      return res.status(400).json({ success: false, message: "No logs selected for delete." });
+    }
+
+    const result = await prisma.ipSearchLog.deleteMany({
+      where: { id: { in: ids } },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: `${result.count} logs deleted successfully.`,
+      deletedCount: result.count,
+    });
+  } catch (error) {
+    console.error("Delete IP Logs Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to delete IP logs",
+      error: error.message,
+    });
+  }
+};
+
 module.exports = {
   lookupIp,
   lookupIpFromSheetRow,
+  lookupBulkIps,
   getIpLogs,
+  deleteIpLogs,
   performIpLookup,
   performScamalyticsLookup,
   createIpSearchLog,

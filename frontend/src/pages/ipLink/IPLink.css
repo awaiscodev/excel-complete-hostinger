@@ -466,3 +466,47 @@
     padding: 15px;
   }
 }
+/* Professional compact polish for IP Link page */
+.ip-link-page { background: radial-gradient(circle at top left, rgba(37,99,235,.10), transparent 28%), #f4f7fb !important; color: #0f172a; }
+.ip-link-main, .ip-link-content, .ip-link-container { padding: 24px !important; }
+.ip-link-card, .ip-link-upload-card, .ip-link-result-card, .ip-link-options-card, .ip-link-sheets-card { border-radius: 24px !important; border: 1px solid #e2e8f0 !important; background: #fff !important; box-shadow: 0 20px 50px rgba(15,23,42,.08) !important; }
+.ip-link-header, .ip-link-hero { border-radius: 26px !important; background: linear-gradient(135deg, #0f172a, #1d4ed8) !important; color: #fff !important; box-shadow: 0 24px 60px rgba(15,23,42,.18) !important; }
+.ip-link-header p, .ip-link-hero p { color: #dbeafe !important; font-weight: 750; }
+.ip-link-form-row, .ip-link-select-row { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 12px !important; align-items: end !important; }
+.ip-link-page input, .ip-link-page select, .ip-link-page textarea { border-radius: 14px !important; border: 1px solid #dbe3ef !important; background: #f8fafc !important; color: #0f172a !important; font-weight: 750 !important; }
+.ip-link-page input:focus, .ip-link-page select:focus, .ip-link-page textarea:focus { outline: none !important; border-color: #2563eb !important; box-shadow: 0 0 0 4px rgba(37,99,235,.12) !important; background: #fff !important; }
+.ip-link-page button { border-radius: 14px !important; font-weight: 950 !important; }
+.ip-link-generated-box, .generated-link-box, .ip-link-output { border-radius: 18px !important; background: #f8fafc !important; border: 1px solid #dbe3ef !important; word-break: break-all !important; }
+@media (max-width: 760px) { .ip-link-form-row, .ip-link-select-row { grid-template-columns: 1fr !important; } .ip-link-main, .ip-link-content, .ip-link-container { padding: 16px !important; } }
+
+/* Final common blue page header */
+.ip-link-header {
+  margin-bottom: 22px;
+  padding: 28px;
+  border-radius: 28px;
+  color: #fff;
+  background: linear-gradient(135deg, #0f172a, #1d4ed8);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
+}
+
+.ip-link-eyebrow {
+  color: #dbeafe;
+  background: rgba(255, 255, 255, 0.16);
+  padding: 8px 14px;
+  border-radius: 999px;
+  letter-spacing: 0.08em;
+}
+
+.ip-link-header h1 {
+  color: #fff;
+}
+
+.ip-link-header p {
+  color: #dbeafe;
+  font-weight: 750;
+}
+
+.ip-link-refresh-btn {
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}

@@ -10,6 +10,9 @@ import UsersManagement from "./pages/access/UsersManagement";
 import IPLookup from "./pages/ipLookup/IPLookup";
 import IPLogs from "./pages/ipLogs/IPLogs";
 import IPLink from "./pages/ipLink/IPLink";
+import IPKeyChanger from "./pages/ipKeys/IPKeyChanger";
+import BulkIPLookup from "./pages/bulkIPLookup/BulkIPLookup";
+import BulkLinkLookup from "./pages/bulkLinkLookup/BulkLinkLookup";
 import Exports from "./pages/dashboard/Exports";
 import UserWork from "./pages/userWork/UserWork";
 import ProtectedRoute from "./routes/ProtectedRoute";
@@ -38,6 +41,9 @@ function App() {
           <Route path="user-work" element={<UserWork />} />
           <Route path="ip-lookup" element={<IPLookup />} />
           <Route path="ip-link" element={<IPLink />} />
+          <Route path="bulk-ip-lookup" element={<BulkIPLookup />} />
+          <Route path="bulk-link-lookup" element={<BulkLinkLookup />} />
+          <Route path="ip-key-changer" element={<IPKeyChanger />} />
           <Route path="ip-logs" element={<IPLogs />} />
           <Route path="exports" element={<Exports />} />
         </Route>
