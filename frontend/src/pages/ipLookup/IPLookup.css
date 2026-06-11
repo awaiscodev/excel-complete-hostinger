@@ -310,3 +310,41 @@
   color: #dbeafe;
   font-weight: 750;
 }
+.ip-lookup-top-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.ip-bulk-link-btn {
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 14px;
+  border: 1px solid #2563eb;
+  padding: 0 18px;
+  background: #2563eb;
+  color: #ffffff;
+  font-weight: 950;
+  text-decoration: none;
+  box-shadow: 0 12px 26px rgba(37, 99, 235, 0.22);
+}
+
+.ip-bulk-link-btn:hover {
+  background: #1d4ed8;
+}
+
+@media (max-width: 640px) {
+  .ip-lookup-top-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .ip-bulk-link-btn {
+    width: 100%;
+  }
+}
