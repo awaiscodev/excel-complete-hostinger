@@ -135,6 +135,21 @@ function SheetsList() {
   const getSheetName = (sheet) =>
     sheet?.name || sheet?.fileName || sheet?.filename || "Untitled Sheet";
 
+  const getNumber = (...values) => {
+    const found = values.find((value) => value !== undefined && value !== null && value !== "");
+    if (found === undefined) return 0;
+    const numberValue = Number(found);
+    return Number.isNaN(numberValue) ? 0 : numberValue;
+  };
+
+  const getRowStats = (sheet) => {
+    const total = getNumber(sheet.totalRows, sheet.rowCount, sheet._count?.rows);
+    const complete = getNumber(sheet.checked, sheet.complete, sheet.completed);
+    const pending = getNumber(sheet.pending);
+
+    return { total, complete, pending };
+  };
+
   return (
     <div className="sheets-list-page">
       <div className="sheets-list-topbar">
@@ -189,7 +204,13 @@ function SheetsList() {
                     </span>
                   </td>
 
-                  <td>{sheet.rowCount || sheet.totalRows || "-"}</td>
+                  <td>
+                    <div className="sheet-row-stats">
+                      <span>Complete: <b>{getRowStats(sheet).complete}</b></span>
+                      <span>Pending: <b>{getRowStats(sheet).pending}</b></span>
+                      <span>Total: <b>{getRowStats(sheet).total}</b></span>
+                    </div>
+                  </td>
 
                   <td>
                     {sheet.createdAt

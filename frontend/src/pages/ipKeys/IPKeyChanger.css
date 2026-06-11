@@ -152,3 +152,18 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Requested hero used credits box */
+.ip-key-hero-stats {
+  flex-wrap: nowrap;
+}
+
+.ip-key-hero-stats div {
+  min-width: 110px;
+}
+
+@media (max-width: 760px) {
+  .ip-key-hero-stats {
+    flex-wrap: wrap;
+  }
+}

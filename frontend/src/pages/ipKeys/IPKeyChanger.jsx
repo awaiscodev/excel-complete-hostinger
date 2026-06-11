@@ -16,8 +16,9 @@ function IPKeyChanger() {
 
   const stats = useMemo(() => {
     const active = keys.find((item) => item.isActive);
+    const totalUsed = keys.reduce((sum, item) => sum + Number(item.creditsUsed || 0), 0);
     const totalRemain = keys.reduce((sum, item) => sum + Number(item.creditsRemain || 0), 0);
-    return { active, totalRemain };
+    return { active, totalUsed, totalRemain };
   }, [keys]);
 
   const request = useCallback(async (path, options = {}) => {
@@ -136,6 +137,7 @@ function IPKeyChanger() {
         </div>
         <div className="ip-key-hero-stats">
           <div><strong>{keys.length}</strong><small>Total Keys</small></div>
+          <div><strong>{stats.totalUsed}</strong><small>Used</small></div>
           <div><strong>{stats.totalRemain}</strong><small>Remaining</small></div>
         </div>
       </section>
