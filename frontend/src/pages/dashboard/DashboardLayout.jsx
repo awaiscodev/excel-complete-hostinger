@@ -29,90 +29,31 @@ function DashboardLayout() {
   const user = JSON.parse(localStorage.getItem("user") || "{}");
   const isAdmin = user.role === "admin" || user.role === "ADMIN";
 
+  const commonUserItems = [
+    { to: "/dashboard", label: "Dashboard", icon: <FaTachometerAlt />, end: true },
+    { to: "/dashboard/sheets", label: "Sheets", icon: <FaFileExcel /> },
+    { to: "/dashboard/ip-lookup", label: "IP Lookup", icon: <FaSearchLocation /> },
+    { to: "/dashboard/bulk-ip-lookup", label: "Bulk IP", icon: <FaLayerGroup /> },
+    { to: "/dashboard/bulk-link-lookup", label: "Bulk Link", icon: <FaProjectDiagram /> },
+    { to: "/dashboard/ip-link", label: "IP Link", icon: <FaLink /> },
+  ];
+
   const menuItems = useMemo(() => {
-    if (!isAdmin) {
-      return [
-        {
-          to: "/dashboard",
-          label: "Dashboard",
-          icon: <FaTachometerAlt />,
-          end: true,
-        },
-        {
-          to: "/dashboard/sheets",
-          label: "Sheets",
-          icon: <FaFileExcel />,
-        },
-        {
-          to: "/dashboard/ip-lookup",
-          label: "IP Lookup",
-          icon: <FaSearchLocation />,
-        },
-      ];
-    }
+    if (!isAdmin) return commonUserItems;
 
     return [
-      {
-        to: "/dashboard",
-        label: "Dashboard",
-        icon: <FaTachometerAlt />,
-        end: true,
-      },
-      {
-        to: "/dashboard/sheets",
-        label: "Sheets",
-        icon: <FaFileExcel />,
-      },
-      {
-        to: "/dashboard/upload",
-        label: "Upload",
-        icon: <FaUpload />,
-      },
-      {
-        to: "/dashboard/access",
-        label: "Access",
-        icon: <FaUsersCog />,
-      },
-      {
-        to: "/dashboard/users",
-        label: "Users",
-        icon: <FaUserPlus />,
-      },
-      {
-        to: "/dashboard/user-work",
-        label: "Work",
-        icon: <FaTasks />,
-      },
-      {
-        to: "/dashboard/ip-lookup",
-        label: "IP Lookup",
-        icon: <FaSearchLocation />,
-      },
-      {
-        to: "/dashboard/bulk-ip-lookup",
-        label: "Bulk IP",
-        icon: <FaLayerGroup />,
-      },
-      {
-        to: "/dashboard/bulk-link-lookup",
-        label: "Bulk Link",
-        icon: <FaProjectDiagram />,
-      },
-      {
-        to: "/dashboard/ip-link",
-        label: "IP Link",
-        icon: <FaLink />,
-      },
-      {
-        to: "/dashboard/ip-key-changer",
-        label: "IP Keys",
-        icon: <FaKey />,
-      },
-      {
-        to: "/dashboard/ip-logs",
-        label: "Logs",
-        icon: <FaClipboardList />,
-      },
+      { to: "/dashboard", label: "Dashboard", icon: <FaTachometerAlt />, end: true },
+      { to: "/dashboard/sheets", label: "Sheets", icon: <FaFileExcel /> },
+      { to: "/dashboard/upload", label: "Upload", icon: <FaUpload /> },
+      { to: "/dashboard/access", label: "Access", icon: <FaUsersCog /> },
+      { to: "/dashboard/users", label: "Users", icon: <FaUserPlus /> },
+      { to: "/dashboard/user-work", label: "Work", icon: <FaTasks /> },
+      { to: "/dashboard/ip-lookup", label: "IP Lookup", icon: <FaSearchLocation /> },
+      { to: "/dashboard/bulk-ip-lookup", label: "Bulk IP", icon: <FaLayerGroup /> },
+      { to: "/dashboard/bulk-link-lookup", label: "Bulk Link", icon: <FaProjectDiagram /> },
+      { to: "/dashboard/ip-link", label: "IP Link", icon: <FaLink /> },
+      { to: "/dashboard/ip-key-changer", label: "IP Keys", icon: <FaKey /> },
+      { to: "/dashboard/ip-logs", label: "Logs", icon: <FaClipboardList /> },
     ];
   }, [isAdmin]);
 
@@ -143,11 +84,7 @@ function DashboardLayout() {
   const showText = !collapsed || mobileOpen;
 
   return (
-    <div
-      className={`app-layout ${collapsed ? "sidebar-collapsed" : ""} ${
-        mobileOpen ? "mobile-sidebar-open" : ""
-      }`}
-    >
+    <div className={`app-layout ${collapsed ? "sidebar-collapsed" : ""} ${mobileOpen ? "mobile-sidebar-open" : ""}`}>
       <aside className="app-sidebar">
         <div className="app-sidebar-inner">
           <div className="app-sidebar-top">
@@ -171,12 +108,7 @@ function DashboardLayout() {
 
             <nav className="app-sidebar-nav" onClick={closeMobileSidebar}>
               {menuItems.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  title={item.label}
-                >
+                <NavLink key={item.to} to={item.to} end={item.end} title={item.label}>
                   <span className="nav-icon">{item.icon}</span>
                   {showText && <span className="nav-text">{item.label}</span>}
                 </NavLink>
@@ -184,12 +116,7 @@ function DashboardLayout() {
             </nav>
           </div>
 
-          <button
-            type="button"
-            className="app-sidebar-logout"
-            onClick={handleLogout}
-            title="Logout"
-          >
+          <button type="button" className="app-sidebar-logout" onClick={handleLogout} title="Logout">
             <FaSignOutAlt />
             {showText && <span>Logout</span>}
           </button>
@@ -197,19 +124,11 @@ function DashboardLayout() {
       </aside>
 
       {mobileOpen && (
-        <button
-          type="button"
-          className="sidebar-mobile-backdrop"
-          onClick={() => setMobileOpen(false)}
-        />
+        <button type="button" className="sidebar-mobile-backdrop" onClick={() => setMobileOpen(false)} />
       )}
 
       <main className="app-layout-content">
-        <button
-          type="button"
-          className="mobile-sidebar-open-btn"
-          onClick={() => setMobileOpen(true)}
-        >
+        <button type="button" className="mobile-sidebar-open-btn" onClick={() => setMobileOpen(true)}>
           <FaBars /> Menu
         </button>
 

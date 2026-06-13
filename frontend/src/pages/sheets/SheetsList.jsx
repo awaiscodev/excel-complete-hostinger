@@ -24,15 +24,12 @@ function SheetsList() {
   const [message, setMessage] = useState("");
   const [deleteModal, setDeleteModal] = useState(null);
 
-  const getToken = () => {
-    return localStorage.getItem("token") || localStorage.getItem("authToken") || "";
-  };
+  const getToken = () => localStorage.getItem("token") || localStorage.getItem("authToken") || "";
 
   useEffect(() => {
     const fetchSheets = async () => {
       try {
         const token = getToken();
-
         const response = await fetch(`${API_BASE_URL}/api/sheets`, {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         });
@@ -63,7 +60,6 @@ function SheetsList() {
       setExportLoading(sheetId);
 
       const token = getToken();
-
       const response = await fetch(`${API_BASE_URL}/api/sheets/${sheetId}/export/excel`, {
         method: "GET",
         headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -91,16 +87,6 @@ function SheetsList() {
     }
   };
 
-  const openDeleteModal = (sheet) => {
-    setDeleteModal(sheet);
-    setMessage("");
-  };
-
-  const closeDeleteModal = () => {
-    if (deleteLoading) return;
-    setDeleteModal(null);
-  };
-
   const handleDelete = async () => {
     if (!isAdmin || !deleteModal) return;
 
@@ -109,7 +95,6 @@ function SheetsList() {
       setDeleteLoading(deleteModal.id);
 
       const token = getToken();
-
       const response = await fetch(`${API_BASE_URL}/api/sheets/${deleteModal.id}`, {
         method: "DELETE",
         headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -146,7 +131,6 @@ function SheetsList() {
     const total = getNumber(sheet.totalRows, sheet.rowCount, sheet._count?.rows);
     const complete = getNumber(sheet.checked, sheet.complete, sheet.completed);
     const pending = getNumber(sheet.pending);
-
     return { total, complete, pending };
   };
 
@@ -188,83 +172,80 @@ function SheetsList() {
             <thead>
               <tr>
                 <th>Sheet Name</th>
-                <th>Rows</th>
+                <th>Complete</th>
+                <th>Pending</th>
+                <th>Total</th>
                 <th>Uploaded At</th>
                 <th>Actions</th>
               </tr>
             </thead>
 
             <tbody>
-              {filteredSheets.map((sheet) => (
-                <tr key={sheet.id}>
-                  <td>
-                    <span className="sheet-name-cell">
-                      <FaFileExcel />
-                      {getSheetName(sheet)}
-                    </span>
-                  </td>
+              {filteredSheets.map((sheet) => {
+                const stats = getRowStats(sheet);
 
-                  <td>
-                    <div className="sheet-row-stats">
-                      <span>Complete: <b>{getRowStats(sheet).complete}</b></span>
-                      <span>Pending: <b>{getRowStats(sheet).pending}</b></span>
-                      <span>Total: <b>{getRowStats(sheet).total}</b></span>
-                    </div>
-                  </td>
+                return (
+                  <tr key={sheet.id}>
+                    <td>
+                      <span className="sheet-name-cell">
+                        <FaFileExcel />
+                        {getSheetName(sheet)}
+                      </span>
+                    </td>
 
-                  <td>
-                    {sheet.createdAt
-                      ? new Date(sheet.createdAt).toLocaleDateString()
-                      : "-"}
-                  </td>
+                    <td className="sheet-count-cell">{stats.complete}</td>
+                    <td className="sheet-count-cell">{stats.pending}</td>
+                    <td className="sheet-count-cell">{stats.total}</td>
 
-                  <td>
-                    <div className="sheet-action-buttons">
-                      <Link to={`/dashboard/sheets/${sheet.id}`} className="sheet-view-btn">
-                        <FaTable /> View Data
-                      </Link>
+                    <td>{sheet.createdAt ? new Date(sheet.createdAt).toLocaleDateString() : "-"}</td>
 
-                      {isAdmin && (
-                        <>
-                          <button
-                            type="button"
-                            className="sheet-export-btn excel"
-                            disabled={exportLoading === sheet.id}
-                            onClick={() => handleExportExcel(sheet.id)}
-                          >
-                            <FaFileExcel />
-                            {exportLoading === sheet.id ? "Loading..." : "Excel"}
-                          </button>
+                    <td>
+                      <div className="sheet-action-buttons">
+                        <Link to={`/dashboard/sheets/${sheet.id}`} className="sheet-view-btn">
+                          <FaTable /> View Data
+                        </Link>
 
-                          <button
-                            type="button"
-                            className="sheet-export-btn delete"
-                            disabled={deleteLoading === sheet.id}
-                            onClick={() => openDeleteModal(sheet)}
-                          >
-                            <FaTrash />
-                            {deleteLoading === sheet.id ? "Deleting..." : "Delete"}
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                        {isAdmin && (
+                          <>
+                            <button
+                              type="button"
+                              className="sheet-export-btn excel"
+                              disabled={exportLoading === sheet.id}
+                              onClick={() => handleExportExcel(sheet.id)}
+                            >
+                              <FaFileExcel />
+                              {exportLoading === sheet.id ? "Loading..." : "Excel"}
+                            </button>
+
+                            <button
+                              type="button"
+                              className="sheet-export-btn delete"
+                              disabled={deleteLoading === sheet.id}
+                              onClick={() => {
+                                setDeleteModal(sheet);
+                                setMessage("");
+                              }}
+                            >
+                              <FaTrash />
+                              {deleteLoading === sheet.id ? "Deleting..." : "Delete"}
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
 
               {!loading && filteredSheets.length === 0 && (
                 <tr>
-                  <td colSpan="4" className="empty-sheets">
-                    No sheets found.
-                  </td>
+                  <td colSpan="6" className="empty-sheets">No sheets found.</td>
                 </tr>
               )}
 
               {loading && (
                 <tr>
-                  <td colSpan="4" className="empty-sheets">
-                    Loading sheets...
-                  </td>
+                  <td colSpan="6" className="empty-sheets">Loading sheets...</td>
                 </tr>
               )}
             </tbody>
@@ -280,18 +261,15 @@ function SheetsList() {
             </div>
 
             <h2>Delete Sheet?</h2>
-
             <p>
-              You are about to permanently delete{" "}
-              <strong>{getSheetName(deleteModal)}</strong>. This will remove the sheet,
-              all rows, and all access records.
+              You are about to permanently delete <strong>{getSheetName(deleteModal)}</strong>.
             </p>
 
             <div className="premium-delete-actions">
               <button
                 type="button"
                 className="premium-cancel-btn"
-                onClick={closeDeleteModal}
+                onClick={() => setDeleteModal(null)}
                 disabled={Boolean(deleteLoading)}
               >
                 Cancel

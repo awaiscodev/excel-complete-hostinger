@@ -10,6 +10,8 @@ import {
   FaUpload,
   FaUserPlus,
   FaUsersCog,
+  FaLayerGroup,
+  FaProjectDiagram,
 } from "react-icons/fa";
 import "./Dashboard.css";
 
@@ -115,18 +117,14 @@ function Dashboard() {
 
       <section className="dashboard-grid">
         <Link to="/dashboard/sheets" className="feature-card">
-          <div className="feature-icon">
-            <FaFileExcel />
-          </div>
+          <div className="feature-icon"><FaFileExcel /></div>
           <h3>Sheets</h3>
           <p>View uploaded sheets and open sheet data.</p>
         </Link>
 
         {isAdmin && (
           <Link to="/dashboard/upload" className="feature-card">
-            <div className="feature-icon">
-              <FaUpload />
-            </div>
+            <div className="feature-icon"><FaUpload /></div>
             <h3>Upload Sheet</h3>
             <p>Upload new Excel files into Sheet Vault.</p>
           </Link>
@@ -134,9 +132,7 @@ function Dashboard() {
 
         {isAdmin && (
           <Link to="/dashboard/access" className="feature-card">
-            <div className="feature-icon">
-              <FaUsersCog />
-            </div>
+            <div className="feature-icon"><FaUsersCog /></div>
             <h3>Access Control</h3>
             <p>Give sheet access for users.</p>
           </Link>
@@ -144,9 +140,7 @@ function Dashboard() {
 
         {isAdmin && (
           <Link to="/dashboard/users" className="feature-card">
-            <div className="feature-icon">
-              <FaUserPlus />
-            </div>
+            <div className="feature-icon"><FaUserPlus /></div>
             <h3>Add User</h3>
             <p>Create new user accounts for Sheet Vault.</p>
           </Link>
@@ -154,36 +148,39 @@ function Dashboard() {
 
         {isAdmin && (
           <Link to="/dashboard/user-work" className="feature-card">
-            <div className="feature-icon">
-              <FaTasks />
-            </div>
+            <div className="feature-icon"><FaTasks /></div>
             <h3>User Work</h3>
             <p>See which user updated which row and status.</p>
           </Link>
         )}
 
         <Link to="/dashboard/ip-lookup" className="feature-card">
-          <div className="feature-icon">
-            <FaSearchLocation />
-          </div>
+          <div className="feature-icon"><FaSearchLocation /></div>
           <h3>IP Lookup</h3>
           <p>Run manual IP lookups.</p>
         </Link>
 
+        <Link to="/dashboard/bulk-ip-lookup" className="feature-card">
+          <div className="feature-icon"><FaLayerGroup /></div>
+          <h3>Bulk IP</h3>
+          <p>Run bulk IP lookups from multiple entries.</p>
+        </Link>
+
+        <Link to="/dashboard/bulk-link-lookup" className="feature-card">
+          <div className="feature-icon"><FaProjectDiagram /></div>
+          <h3>Bulk Link</h3>
+          <p>Generate bulk proxy links from sheet data.</p>
+        </Link>
 
         <Link to="/dashboard/ip-link" className="feature-card">
-          <div className="feature-icon">
-            <FaLink />
-          </div>
+          <div className="feature-icon"><FaLink /></div>
           <h3>IP Link</h3>
           <p>Generate proxy IP links from state and digits.</p>
         </Link>
 
         {isAdmin && (
           <Link to="/dashboard/ip-logs" className="feature-card">
-            <div className="feature-icon">
-              <FaClipboardList />
-            </div>
+            <div className="feature-icon"><FaClipboardList /></div>
             <h3>Lookup Logs</h3>
             <p>Review all previous IP lookup activity.</p>
           </Link>
@@ -191,9 +188,7 @@ function Dashboard() {
 
         {isAdmin && (
           <Link to="/dashboard/sheets" className="feature-card">
-            <div className="feature-icon">
-              <FaFileExport />
-            </div>
+            <div className="feature-icon"><FaFileExport /></div>
             <h3>Exports</h3>
             <p>Open sheets and download Excel from sheet actions.</p>
           </Link>

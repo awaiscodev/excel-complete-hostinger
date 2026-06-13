@@ -133,7 +133,6 @@ function IPKeyChanger() {
         <div>
           <span><FaKey /> Scamalytics API Key Manager</span>
           <h1>IP Key Changer</h1>
-          <p>Active key lookup aur bulk link checking mein use hogi. Refresh par sab keys ke credits update honge.</p>
         </div>
         <div className="ip-key-hero-stats">
           <div><strong>{keys.length}</strong><small>Total Keys</small></div>
