@@ -1,9 +1,11 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
 }
 
 datasource db {
   provider = "mysql"
+  url      = env("DATABASE_URL")
 }
 
 model User {
@@ -129,17 +131,18 @@ model IpLinkUsage {
 
   @@map("ip_link_usages")
 }
+
 model IpApiKey {
-  id             Int      @id @default(autoincrement())
-  name           String
-  username       String
-  apiKey         String   @map("api_key")
-  isActive       Boolean  @default(false) @map("is_active")
-  creditsUsed    Int?     @map("credits_used")
-  creditsRemain  Int?     @map("credits_remaining")
-  lastCheckedAt  DateTime? @map("last_checked_at")
-  createdAt      DateTime @default(now()) @map("created_at")
-  updatedAt      DateTime @updatedAt @map("updated_at")
+  id            Int       @id @default(autoincrement())
+  name          String
+  username      String
+  apiKey        String    @map("api_key")
+  isActive      Boolean   @default(false) @map("is_active")
+  creditsUsed   Int?      @map("credits_used")
+  creditsRemain Int?      @map("credits_remaining")
+  lastCheckedAt DateTime? @map("last_checked_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
 
   @@map("ip_api_keys")
 }
