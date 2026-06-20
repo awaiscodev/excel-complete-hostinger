@@ -11,6 +11,9 @@ const sheetRoutes = require("./routes/sheet.routes");
 const ipRoutes = require("./routes/ip.routes");
 const ipLinkRoutes = require("./routes/ipLink.routes");
 const ipKeyRoutes = require("./routes/ipKey.routes");
+const ipinfoKeyRoutes = require("./routes/ipinfokey.routes");
+const userAgentRoutes = require("./routes/userAgent.routes");
+const myUserAgentRoutes = require("./routes/myUserAgent.routes");
 
 const app = express();
 
@@ -24,6 +27,9 @@ app.use("/api/sheets", sheetRoutes);
 app.use("/api/ip", ipRoutes);
 app.use("/api/ip-links", ipLinkRoutes);
 app.use("/api/ip-keys", ipKeyRoutes);
+app.use("/api/ipinfo-keys", ipinfoKeyRoutes);
+app.use("/api/user-agents", userAgentRoutes);
+app.use("/api/my-user-agents", myUserAgentRoutes);
 
 // Serve React frontend build (dist folder must be at project root)
 app.use(express.static(path.join(__dirname, "../dist")));

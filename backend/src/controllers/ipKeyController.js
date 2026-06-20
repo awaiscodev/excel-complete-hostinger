@@ -1,14 +1,19 @@
 const prisma = require("../config/prisma");
+const { isSuperAdmin } = require("../utils/tenancy");
 
 const SCAMALYTICS_API_BASE_URL =
   process.env.SCAMALYTICS_API_BASE_URL || "https://api11.scamalytics.com/v3";
 
-const isAdmin = (req) => req.user?.role === "admin" || req.user?.role === "ADMIN";
+const isAdmin = (req) =>
+  req.user?.role === "admin" ||
+  req.user?.role === "ADMIN" ||
+  req.user?.role === "super_admin";
 
 const safeKey = (item, extra = {}) => ({
   id: item.id,
   name: item.name,
   username: item.username,
+  ipinfoToken: item.ipinfoToken || "",
   isActive: item.isActive,
   creditsUsed: item.creditsUsed,
   creditsRemain: item.creditsRemain,
@@ -86,8 +91,9 @@ const syncCreditsForKey = async (key) => {
   }
 };
 
-const syncAllKeysCredits = async () => {
+const syncAllKeysCredits = async (ownerWhere = {}) => {
   const allKeys = await prisma.ipApiKey.findMany({
+    where: ownerWhere,
     orderBy: [{ isActive: "desc" }, { createdAt: "desc" }],
   });
 
@@ -107,11 +113,24 @@ const listIpKeys = async (req, res) => {
       return res.status(403).json({ success: false, message: "Admin only" });
     }
 
-    const keys = await syncAllKeysCredits();
+    // Adopt legacy keys that were added directly in the backend (no owner)
+    // so the super admin (workspace owner) becomes their owner. After this,
+    // every admin sees and uses ONLY their own keys.
+    if (isSuperAdmin(req.user)) {
+      await prisma.ipApiKey.updateMany({
+        where: { createdBy: null },
+        data: { createdBy: req.user.id },
+      });
+    }
+
+    const keys = await prisma.ipApiKey.findMany({
+      where: { createdBy: req.user.id },
+      orderBy: [{ isActive: "desc" }, { createdAt: "desc" }],
+    });
 
     return res.json({
       success: true,
-      keys,
+      keys: keys.map((key) => safeKey(key)),
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -124,7 +143,7 @@ const createIpKey = async (req, res) => {
       return res.status(403).json({ success: false, message: "Admin only" });
     }
 
-    const { name, username, apiKey, isActive } = req.body;
+    const { name, username, apiKey, ipinfoToken, isActive } = req.body;
 
     if (!name || !username || !apiKey) {
       return res.status(400).json({
@@ -134,7 +153,10 @@ const createIpKey = async (req, res) => {
     }
 
     if (isActive) {
-      await prisma.ipApiKey.updateMany({ data: { isActive: false } });
+      await prisma.ipApiKey.updateMany({
+        where: { createdBy: req.user.id },
+        data: { isActive: false },
+      });
     }
 
     const key = await prisma.ipApiKey.create({
@@ -142,7 +164,9 @@ const createIpKey = async (req, res) => {
         name: String(name).trim(),
         username: String(username).trim(),
         apiKey: String(apiKey).trim(),
+        ipinfoToken: ipinfoToken ? String(ipinfoToken).trim() : null,
         isActive: Boolean(isActive),
+        createdBy: req.user.id,
       },
     });
 
@@ -171,9 +195,17 @@ const activateIpKey = async (req, res) => {
       return res.status(404).json({ success: false, message: "Key not found" });
     }
 
-    await prisma.ipApiKey.updateMany({ data: { isActive: false } });
+    if (!isSuperAdmin(req.user) && existing.createdBy !== req.user.id) {
+      return res.status(403).json({ success: false, message: "You can only use your own keys" });
+    }
 
-    const key = await prisma.ipApiKey.update({ where: { id }, data: { isActive: true } });
+    const ownerId = existing.createdBy == null ? req.user.id : existing.createdBy;
+    await prisma.ipApiKey.updateMany({
+      where: { createdBy: ownerId },
+      data: { isActive: false },
+    });
+
+    const key = await prisma.ipApiKey.update({ where: { id }, data: { isActive: true, createdBy: ownerId } });
     const synced = await syncCreditsForKey(key);
 
     return res.json({ success: true, message: "Key activated", key: synced });
@@ -195,6 +227,10 @@ const syncIpKeyCredits = async (req, res) => {
       return res.status(404).json({ success: false, message: "Key not found" });
     }
 
+    if (!isSuperAdmin(req.user) && key.createdBy !== req.user.id) {
+      return res.status(403).json({ success: false, message: "You can only use your own keys" });
+    }
+
     const synced = await syncCreditsForKey(key);
 
     return res.json({ success: true, message: "Credits synced", key: synced });
@@ -212,7 +248,9 @@ const syncAllIpKeysCredits = async (req, res) => {
       return res.status(403).json({ success: false, message: "Admin only" });
     }
 
-    const keys = await syncAllKeysCredits();
+    const keys = await syncAllKeysCredits(
+      { createdBy: req.user.id }
+    );
 
     return res.json({
       success: true,
@@ -234,6 +272,16 @@ const deleteIpKey = async (req, res) => {
     }
 
     const id = Number(req.params.id);
+    const existing = await prisma.ipApiKey.findUnique({ where: { id } });
+
+    if (!existing) {
+      return res.status(404).json({ success: false, message: "Key not found" });
+    }
+
+    if (!isSuperAdmin(req.user) && existing.createdBy !== req.user.id) {
+      return res.status(403).json({ success: false, message: "You can only delete your own keys" });
+    }
+
     await prisma.ipApiKey.delete({ where: { id } });
 
     return res.json({ success: true, message: "Key deleted" });

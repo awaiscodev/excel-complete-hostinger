@@ -14,7 +14,7 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000
 
 function SheetsList() {
   const user = JSON.parse(localStorage.getItem("user") || "{}");
-  const isAdmin = user.role === "admin";
+  const isAdmin = user.role === "admin" || user.role === "super_admin";
 
   const [sheets, setSheets] = useState([]);
   const [search, setSearch] = useState("");
@@ -24,7 +24,8 @@ function SheetsList() {
   const [message, setMessage] = useState("");
   const [deleteModal, setDeleteModal] = useState(null);
 
-  const getToken = () => localStorage.getItem("token") || localStorage.getItem("authToken") || "";
+  const getToken = () =>
+    localStorage.getItem("token") || localStorage.getItem("authToken") || "";
 
   useEffect(() => {
     const fetchSheets = async () => {
@@ -60,10 +61,13 @@ function SheetsList() {
       setExportLoading(sheetId);
 
       const token = getToken();
-      const response = await fetch(`${API_BASE_URL}/api/sheets/${sheetId}/export/excel`, {
-        method: "GET",
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
+      const response = await fetch(
+        `${API_BASE_URL}/api/sheets/${sheetId}/export/excel`,
+        {
+          method: "GET",
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        }
+      );
 
       if (!response.ok) throw new Error("Excel export failed.");
 
@@ -121,7 +125,9 @@ function SheetsList() {
     sheet?.name || sheet?.fileName || sheet?.filename || "Untitled Sheet";
 
   const getNumber = (...values) => {
-    const found = values.find((value) => value !== undefined && value !== null && value !== "");
+    const found = values.find(
+      (value) => value !== undefined && value !== null && value !== ""
+    );
     if (found === undefined) return 0;
     const numberValue = Number(found);
     return Number.isNaN(numberValue) ? 0 : numberValue;
@@ -137,9 +143,25 @@ function SheetsList() {
   return (
     <div className="sheets-list-page">
       <div className="sheets-list-topbar">
-        <Link to="/dashboard" className="sheets-back">
-          <FaArrowLeft /> Back
-        </Link>
+        <div className="sheets-top-left">
+          <Link to="/dashboard" className="sheets-back">
+            <FaArrowLeft /> Back
+          </Link>
+        </div>
+
+        {isAdmin && (
+          <div className="sheets-top-admin-links">
+            <Link to="/dashboard/upload" className="sheets-top-link">
+              Upload
+            </Link>
+            <Link to="/dashboard/users" className="sheets-top-link">
+              Users
+            </Link>
+            <Link to="/dashboard/access" className="sheets-top-link">
+              Access
+            </Link>
+          </div>
+        )}
       </div>
 
       <header className="sheets-list-header">
@@ -187,10 +209,10 @@ function SheetsList() {
                 return (
                   <tr key={sheet.id}>
                     <td>
-                      <span className="sheet-name-cell">
+                      <Link to={`/dashboard/sheets/${sheet.id}`} className="sheet-name-link">
                         <FaFileExcel />
-                        {getSheetName(sheet)}
-                      </span>
+                        <span className="sheet-name-text">{getSheetName(sheet)}</span>
+                      </Link>
                     </td>
 
                     <td className="sheet-count-cell">{stats.complete}</td>
@@ -239,13 +261,17 @@ function SheetsList() {
 
               {!loading && filteredSheets.length === 0 && (
                 <tr>
-                  <td colSpan="6" className="empty-sheets">No sheets found.</td>
+                  <td colSpan="6" className="empty-sheets">
+                    No sheets found.
+                  </td>
                 </tr>
               )}
 
               {loading && (
                 <tr>
-                  <td colSpan="6" className="empty-sheets">Loading sheets...</td>
+                  <td colSpan="6" className="empty-sheets">
+                    Loading sheets...
+                  </td>
                 </tr>
               )}
             </tbody>

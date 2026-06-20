@@ -89,6 +89,7 @@ function BulkIPLookup() {
       <div className="bulk-topbar">
         <Link to="/dashboard" className="bulk-back"><FaArrowLeft /> Back</Link>
         <span><FaSearchLocation /> Bulk IP Lookup</span>
+        <Link to="/dashboard/ip-lookup" className="bulk-top-link">IP Lookup</Link>
       </div>
 
       <section className="bulk-hero">

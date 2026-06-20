@@ -1,25 +1,35 @@
 const xlsx = require("xlsx");
 const ExcelJS = require("exceljs");
 const prisma = require("../config/prisma");
+const { bumpRealtimeVersion, readRealtimeVersion } = require("../utils/realtime");
 
-const allowedStatuses = ["pending", "checked", "skipped", "invalid"];
+const allowedStatuses = ["pending", "reserved", "checked", "skipped", "invalid"];
+
+const isAdminLike = (user) => user?.role === "admin" || user?.role === "super_admin";
 
 const getSheetAccessCondition = (sheetId, user) => {
-  return user.role === "admin"
-    ? { id: sheetId }
-    : {
-        id: sheetId,
-        OR: [
-          { uploadedBy: user.id },
-          {
-            access: {
-              some: {
-                userId: user.id,
-              },
-            },
+  // Super admin can open any sheet.
+  if (user?.role === "super_admin") {
+    return { id: sheetId };
+  }
+  // An admin can only open the sheets they uploaded themselves.
+  if (user?.role === "admin") {
+    return { id: sheetId, uploadedBy: user.id };
+  }
+  // A normal user can open sheets they uploaded or were granted access to.
+  return {
+    id: sheetId,
+    OR: [
+      { uploadedBy: user.id },
+      {
+        access: {
+          some: {
+            userId: user.id,
           },
-        ],
-      };
+        },
+      },
+    ],
+  };
 };
 
 const formatDate = (date) => {
@@ -32,7 +42,7 @@ const formatCheckedBy = (checker) => {
 
 const uploadSheet = async (req, res) => {
   try {
-    if (req.user.role !== "admin") {
+    if (!isAdminLike(req.user)) {
       return res.status(403).json({ success: false, message: "Only admin can upload sheets" });
     }
 
@@ -41,18 +51,18 @@ const uploadSheet = async (req, res) => {
     }
 
     const existingSheet = await prisma.sheet.findFirst({
-  where: {
-    name: req.file.originalname,
-  },
-});
+      where: {
+        name: req.file.originalname,
+      },
+    });
 
-if (existingSheet) {
-  return res.status(409).json({
-    success: false,
-    message:
-      "A sheet with this file name already exists. Please rename the file and upload again.",
-  });
-}
+    if (existingSheet) {
+      return res.status(409).json({
+        success: false,
+        message:
+          "A sheet with this file name already exists. Please rename the file and upload again.",
+      });
+    }
 
     const workbook = xlsx.readFile(req.file.path);
     const sheetName = workbook.SheetNames[0];
@@ -98,8 +108,10 @@ if (existingSheet) {
 const getSheets = async (req, res) => {
   try {
     const whereCondition =
-      req.user.role === "admin"
+      req.user.role === "super_admin"
         ? {}
+        : req.user.role === "admin"
+        ? { uploadedBy: req.user.id }
         : {
             OR: [
               { uploadedBy: req.user.id },
@@ -117,24 +129,43 @@ const getSheets = async (req, res) => {
             user: { select: { id: true, name: true, email: true, role: true } },
           },
         },
-        rows: { select: { id: true, status: true } },
         _count: { select: { rows: true } },
       },
     });
 
+    // Fast status counts: one aggregate query instead of loading every row of every sheet.
+    const sheetIds = sheets.map((sheet) => sheet.id);
+    const grouped = sheetIds.length
+      ? await prisma.sheetRow.groupBy({
+          by: ["sheetId", "status"],
+          where: { sheetId: { in: sheetIds } },
+          _count: { _all: true },
+        })
+      : [];
+
+    const countsBySheet = new Map();
+    grouped.forEach((item) => {
+      const current = countsBySheet.get(item.sheetId) || {};
+      current[item.status] = (current[item.status] || 0) + item._count._all;
+      countsBySheet.set(item.sheetId, current);
+    });
+
     const formattedSheets = sheets.map((sheet) => {
-      const checked = sheet.rows.filter((row) => row.status === "checked").length;
-      const pending = sheet.rows.filter((row) => row.status === "pending").length;
-      const skipped = sheet.rows.filter((row) => row.status === "skipped").length;
-      const invalid = sheet.rows.filter((row) => row.status === "invalid").length;
+      const counts = countsBySheet.get(sheet.id) || {};
+      const checked = counts.checked || 0;
+      const pending = counts.pending || 0;
+      const reserved = counts.reserved || 0;
+      const skipped = counts.skipped || 0;
+      const invalid = counts.invalid || 0;
 
       return {
         ...sheet,
         rowCount: sheet._count.rows,
         totalRows: sheet._count.rows,
         checked,
-        unchecked: pending + skipped + invalid,
+        unchecked: pending + reserved + skipped + invalid,
         pending,
+        reserved,
         skipped,
         invalid,
       };
@@ -186,7 +217,7 @@ const getSheetById = async (req, res) => {
     return res.status(200).json({
       success: true,
       message: "Sheet fetched successfully",
-      sheet,
+      sheet: { ...sheet, fieldDefs: coerceFieldDefs(sheet.fieldDefs) },
     });
   } catch (error) {
     console.error("Get Sheet By Id Error:", error);
@@ -276,13 +307,14 @@ const getSheetStatusCounts = async (req, res) => {
       _count: { status: true },
     });
 
-    const counts = { pending: 0, checked: 0, skipped: 0, invalid: 0 };
+    const counts = { pending: 0, reserved: 0, checked: 0, skipped: 0, invalid: 0 };
 
     groupedCounts.forEach((item) => {
       counts[item.status] = item._count.status;
     });
 
-    const totalRows = counts.pending + counts.checked + counts.skipped + counts.invalid;
+    const totalRows =
+      counts.pending + counts.reserved + counts.checked + counts.skipped + counts.invalid;
 
     return res.status(200).json({
       success: true,
@@ -291,8 +323,9 @@ const getSheetStatusCounts = async (req, res) => {
       totalRows,
       counts,
       checked: counts.checked,
-      unchecked: counts.pending + counts.skipped + counts.invalid,
+      unchecked: counts.pending + counts.reserved + counts.skipped + counts.invalid,
       pending: counts.pending,
+      reserved: counts.reserved,
       skipped: counts.skipped,
       invalid: counts.invalid,
     });
@@ -308,7 +341,7 @@ const getSheetStatusCounts = async (req, res) => {
 
 const exportSheetRowsToExcel = async (req, res) => {
   try {
-    if (req.user.role !== "admin") {
+    if (!isAdminLike(req.user)) {
       return res.status(403).json({ success: false, message: "Only admin can export sheets" });
     }
 
@@ -390,6 +423,79 @@ const exportSheetRowsToExcel = async (req, res) => {
   }
 };
 
+const coerceFieldDefs = (value) => {
+  let v = value;
+  for (let i = 0; i < 3 && typeof v === "string"; i++) {
+    try {
+      v = JSON.parse(v);
+    } catch {
+      return [];
+    }
+  }
+  return Array.isArray(v) ? v : [];
+};
+
+const normalizeFieldDefs = (value) => {
+  if (!Array.isArray(value)) return null;
+  const seen = new Set();
+  const unique = [];
+  for (const raw of value) {
+    const name = String(raw == null ? "" : raw).trim();
+    if (!name) continue;
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(name);
+  }
+  return unique;
+};
+
+const updateSheetFields = async (req, res) => {
+  try {
+    const sheetId = Number(req.params.id);
+    if (!sheetId) {
+      return res.status(400).json({ success: false, message: "Invalid sheet id" });
+    }
+
+    const fields = normalizeFieldDefs(req.body && req.body.fields);
+    if (!fields || fields.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide at least one column name.",
+      });
+    }
+
+    const sheet = await prisma.sheet.findFirst({
+      where: getSheetAccessCondition(sheetId, req.user),
+    });
+
+    if (!sheet) {
+      return res.status(404).json({
+        success: false,
+        message: "Sheet not found or access denied",
+      });
+    }
+
+    const updated = await prisma.sheet.update({
+      where: { id: sheetId },
+      data: { fieldDefs: JSON.stringify(fields) },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Columns updated successfully",
+      fieldDefs: fields,
+    });
+  } catch (error) {
+    console.error("Update Sheet Fields Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to update columns",
+      error: error.message,
+    });
+  }
+};
+
 const updateSheetRowStatus = async (req, res) => {
   try {
     const sheetId = Number(req.params.sheetId);
@@ -441,13 +547,15 @@ const updateSheetRowStatus = async (req, res) => {
           ...(row.rowData || {}),
           ...(rowData || {}),
         },
-        checkedBy: req.user.id,
-        checkedAt: new Date(),
+        checkedBy: status === "pending" ? null : req.user.id,
+        checkedAt: status === "pending" ? null : new Date(),
       },
       include: {
         checker: { select: { id: true, name: true, email: true, role: true } },
       },
     });
+
+    bumpRealtimeVersion();
 
     return res.status(200).json({
       success: true,
@@ -480,6 +588,14 @@ const deleteSheet = async (req, res) => {
       return res.status(404).json({ success: false, message: "Sheet not found" });
     }
 
+    // Only the owning admin (or super admin) may delete a sheet.
+    if (!isAdminLike(req.user)) {
+      return res.status(403).json({ success: false, message: "Only admin can delete sheets" });
+    }
+    if (req.user.role !== "super_admin" && sheet.uploadedBy !== req.user.id) {
+      return res.status(403).json({ success: false, message: "You can only delete your own sheets" });
+    }
+
     await prisma.sheetAccess.deleteMany({ where: { sheetId } });
     await prisma.sheetRow.deleteMany({ where: { sheetId } });
     await prisma.sheet.delete({ where: { id: sheetId } });
@@ -500,7 +616,7 @@ const deleteSheet = async (req, res) => {
 
 const giveSheetAccess = async (req, res) => {
   try {
-    if (req.user.role !== "admin") {
+    if (!isAdminLike(req.user)) {
       return res.status(403).json({ success: false, message: "Only admin can give sheet access" });
     }
 
@@ -519,6 +635,11 @@ const giveSheetAccess = async (req, res) => {
 
     if (!sheet) {
       return res.status(404).json({ success: false, message: "Sheet not found" });
+    }
+
+    // An admin can only grant access to sheets they own (super admin: any).
+    if (req.user.role !== "super_admin" && sheet.uploadedBy !== req.user.id) {
+      return res.status(403).json({ success: false, message: "You can only manage your own sheets" });
     }
 
     const user = await prisma.user.findUnique({
@@ -542,6 +663,7 @@ const giveSheetAccess = async (req, res) => {
       include: {
         sheet: true,
         user: { select: { id: true, name: true, email: true, role: true } },
+        grantedBy: { select: { id: true, name: true, email: true, role: true } },
       },
     });
 
@@ -554,10 +676,11 @@ const giveSheetAccess = async (req, res) => {
     }
 
     const access = await prisma.sheetAccess.create({
-      data: { sheetId, userId },
+      data: { sheetId, userId, grantedById: req.user.id },
       include: {
         sheet: true,
         user: { select: { id: true, name: true, email: true, role: true } },
+        grantedBy: { select: { id: true, name: true, email: true, role: true } },
       },
     });
 
@@ -578,8 +701,10 @@ const giveSheetAccess = async (req, res) => {
 
 const removeSheetAccess = async (req, res) => {
   try {
-    if (req.user.role !== "admin") {
-      return res.status(403).json({ success: false, message: "Only admin can remove sheet access" });
+    if (!isAdminLike(req.user)) {
+      return res
+        .status(403)
+        .json({ success: false, message: "Only admin can remove sheet access" });
     }
 
     const sheetId = Number(req.params.id);
@@ -604,6 +729,17 @@ const removeSheetAccess = async (req, res) => {
       });
     }
 
+    // An admin can only manage access for sheets they own (super admin: any).
+    if (req.user.role !== "super_admin") {
+      const ownedSheet = await prisma.sheet.findFirst({
+        where: { id: sheetId, uploadedBy: req.user.id },
+        select: { id: true },
+      });
+      if (!ownedSheet) {
+        return res.status(403).json({ success: false, message: "You can only manage your own sheets" });
+      }
+    }
+
     await prisma.sheetAccess.delete({ where: { id: existingAccess.id } });
 
     return res.status(200).json({
@@ -622,14 +758,25 @@ const removeSheetAccess = async (req, res) => {
 
 const getAdminSheetUserStats = async (req, res) => {
   try {
-    if (req.user.role !== "admin") {
+    if (!isAdminLike(req.user)) {
       return res.status(403).json({
         success: false,
         message: "Only admin can view user work stats",
       });
     }
 
+    // Super admin sees everything; an admin only sees their own sheets/users.
+    const isSuper = req.user.role === "super_admin";
+
+    const ownSheets = await prisma.sheet.findMany({
+      where: isSuper ? {} : { uploadedBy: req.user.id },
+      select: { id: true },
+    });
+    const ownSheetIds = ownSheets.map((sheet) => sheet.id);
+    const rowSheetFilter = isSuper ? {} : { sheetId: { in: ownSheetIds } };
+
     const users = await prisma.user.findMany({
+      where: isSuper ? {} : { role: "user", createdById: req.user.id },
       select: {
         id: true,
         name: true,
@@ -646,6 +793,7 @@ const getAdminSheetUserStats = async (req, res) => {
         checkedBy: {
           not: null,
         },
+        ...rowSheetFilter,
       },
       orderBy: {
         checkedAt: "desc",
@@ -669,15 +817,16 @@ const getAdminSheetUserStats = async (req, res) => {
       },
     });
 
-    const totalSheets = await prisma.sheet.count();
+    const totalSheets = isSuper ? await prisma.sheet.count() : ownSheetIds.length;
 
     const accessRows = await prisma.sheetAccess.groupBy({
       by: ["userId"],
+      where: isSuper ? {} : { sheetId: { in: ownSheetIds } },
       _count: { sheetId: true },
     });
 
     const checkedSheetRows = await prisma.sheetRow.findMany({
-      where: { checkedBy: { not: null } },
+      where: { checkedBy: { not: null }, ...rowSheetFilter },
       select: { checkedBy: true, sheetId: true },
       distinct: ["checkedBy", "sheetId"],
     });
@@ -710,7 +859,8 @@ const getAdminSheetUserStats = async (req, res) => {
       checkedByEmail: row.checker?.email || "",
       checkedByRole: row.checker?.role || "",
       totalSheets,
-      accessSheets: row.checker?.role === "admin" ? totalSheets : accessMap.get(row.checker?.id) || 0,
+      accessSheets:
+        row.checker?.role === "admin" ? totalSheets : accessMap.get(row.checker?.id) || 0,
       workedSheets: workedSheetMap.get(row.checker?.id)?.size || 0,
       rowData: row.rowData || {},
     }));
@@ -733,14 +883,206 @@ const getAdminSheetUserStats = async (req, res) => {
   }
 };
 
+// (duplicate module.exports removed - consolidated at end of file)
+
+const getSheetRowById = async (req, res) => {
+  try {
+    const sheetId = Number(req.params.sheetId);
+    const rowId = Number(req.params.rowId);
+
+    if (!sheetId || !rowId) {
+      return res.status(400).json({ success: false, message: "Invalid sheet/row id" });
+    }
+
+    const sheet = await prisma.sheet.findFirst({
+      where: getSheetAccessCondition(sheetId, req.user),
+    });
+
+    if (!sheet) {
+      return res.status(404).json({ success: false, message: "Sheet not found or access denied" });
+    }
+
+    const row = await prisma.sheetRow.findFirst({
+      where: { id: rowId, sheetId },
+      include: { checker: { select: { id: true, name: true, email: true, role: true } } },
+    });
+
+    if (!row) {
+      return res.status(404).json({ success: false, message: "Row not found" });
+    }
+
+    return res.status(200).json({ success: true, row, fieldDefs: coerceFieldDefs(sheet.fieldDefs) });
+  } catch (error) {
+    console.error("Get Sheet Row Error:", error);
+    return res.status(500).json({ success: false, message: "Unable to fetch row" });
+  }
+};
+
+const getRealtimeVersion = async (req, res) => {
+  return res.status(200).json({ success: true, version: readRealtimeVersion() });
+};
+
+const claimSheetRow = async (req, res) => {
+  try {
+    const sheetId = Number(req.params.sheetId);
+    const rowId = Number(req.params.rowId);
+
+    if (!sheetId || !rowId) {
+      return res.status(400).json({ success: false, message: "Invalid sheet/row id" });
+    }
+
+    const sheet = await prisma.sheet.findFirst({
+      where: getSheetAccessCondition(sheetId, req.user),
+    });
+
+    if (!sheet) {
+      return res.status(404).json({ success: false, message: "Sheet not found or access denied" });
+    }
+
+    const row = await prisma.sheetRow.findFirst({
+      where: { id: rowId, sheetId },
+      include: { checker: { select: { id: true, name: true, email: true } } },
+    });
+
+    if (!row) {
+      return res.status(404).json({ success: false, message: "Row not found in this sheet" });
+    }
+
+    const takenMessage =
+      "This data is already being used by another user. Please select a different one.";
+    const currentStatus = String(row.status || "pending").toLowerCase();
+
+    // Already claimed/checked: allow the same user to reopen, block everyone else.
+    if (currentStatus !== "pending") {
+      if (row.checkedBy === req.user.id) {
+        return res.status(200).json({ success: true, alreadyMine: true });
+      }
+      return res.status(409).json({
+        success: false,
+        code: "ROW_TAKEN",
+        message: takenMessage,
+        takenBy: row.checker ? row.checker.name || row.checker.email : "another user",
+      });
+    }
+
+    const now = new Date().toLocaleString();
+    const userLabel =
+      (req.body && req.body.userLabel) || req.user.name || req.user.email || "Unknown";
+
+    // Atomic claim: only succeeds while the row is still pending.
+    const result = await prisma.sheetRow.updateMany({
+      where: { id: rowId, sheetId, status: "pending" },
+      data: {
+        status: "reserved",
+        checkedBy: req.user.id,
+        checkedAt: new Date(),
+        rowData: {
+          ...(row.rowData || {}),
+          Date: now,
+          "User ID": userLabel,
+        },
+      },
+    });
+
+    // Lost the race (another user claimed it in the same moment).
+    if (result.count === 0) {
+      const latest = await prisma.sheetRow.findFirst({
+        where: { id: rowId, sheetId },
+        include: { checker: { select: { id: true, name: true, email: true } } },
+      });
+      return res.status(409).json({
+        success: false,
+        code: "ROW_TAKEN",
+        message: takenMessage,
+        takenBy:
+          latest && latest.checker ? latest.checker.name || latest.checker.email : "another user",
+      });
+    }
+
+    bumpRealtimeVersion();
+
+    return res.status(200).json({ success: true, claimed: true, message: "Row reserved." });
+  } catch (error) {
+    console.error("Claim Sheet Row Error:", error);
+    return res.status(500).json({ success: false, message: "Failed to claim row" });
+  }
+};
+
+const bulkUpdateRowStatus = async (req, res) => {
+  try {
+    const sheetId = Number(req.params.sheetId);
+    const { rowIds, status } = req.body;
+
+    if (!sheetId) {
+      return res.status(400).json({ success: false, message: "Invalid sheet id" });
+    }
+
+    if (!Array.isArray(rowIds) || rowIds.length === 0) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Please select at least one row." });
+    }
+
+    if (!status || !allowedStatuses.includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid status. Allowed: pending, reserved, checked, skipped, invalid",
+      });
+    }
+
+    const sheet = await prisma.sheet.findFirst({
+      where: getSheetAccessCondition(sheetId, req.user),
+    });
+
+    if (!sheet) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Sheet not found or access denied" });
+    }
+
+    const ids = rowIds.map(Number).filter(Boolean);
+
+    // Moving rows back to pending releases them (clears the checker) so they
+    // become available again. For other statuses, record who set it.
+    const data =
+      status === "pending"
+        ? { status, checkedBy: null, checkedAt: null }
+        : { status, checkedBy: req.user.id, checkedAt: new Date() };
+
+    const result = await prisma.sheetRow.updateMany({
+      where: { id: { in: ids }, sheetId },
+      data,
+    });
+
+    bumpRealtimeVersion();
+
+    return res.status(200).json({
+      success: true,
+      message: `${result.count} row(s) updated.`,
+      count: result.count,
+      status,
+    });
+  } catch (error) {
+    console.error("Bulk Update Row Status Error:", error);
+    return res
+      .status(500)
+      .json({ success: false, message: "Failed to update rows", error: error.message });
+  }
+};
+
 module.exports = {
+  getRealtimeVersion,
+  claimSheetRow,
   uploadSheet,
   getSheets,
   getSheetById,
   getSheetRows,
+  getSheetRowById,   // ✅ ye zaroor ho
   getSheetStatusCounts,
   exportSheetRowsToExcel,
   updateSheetRowStatus,
+  bulkUpdateRowStatus,
+  updateSheetFields,
   giveSheetAccess,
   removeSheetAccess,
   deleteSheet,

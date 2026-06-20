@@ -167,3 +167,149 @@
     flex-wrap: wrap;
   }
 }
+
+/* Step 4: grouped sections + unique alert banners */
+.ip-key-section { border: 1px solid #e2e8f0; border-radius: 18px; padding: 16px 16px 4px; margin-bottom: 16px; background: #f8fafc; }
+.ip-key-section-title { display: inline-block; margin-bottom: 12px; padding: 5px 12px; border-radius: 999px; background: #2563eb; color: #fff; font-size: 11px; font-weight: 950; text-transform: uppercase; letter-spacing: .04em; }
+.ip-key-section-ipinfo { background: #f0fdfa; border-color: #99f6e4; }
+.ip-key-section-ipinfo .ip-key-section-title { background: #0d9488; }
+.ip-key-message { display: flex; align-items: center; gap: 10px; }
+.ip-key-message-info { background: #eff6ff; color: #1d4ed8; }
+.ip-key-message-error { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.ip-key-message-success { background: linear-gradient(135deg, #059669, #10b981); color: #fff; font-size: 17px; font-weight: 950; padding: 18px 20px; border-radius: 20px; box-shadow: 0 18px 40px rgba(16,185,129,.32); border: 0; animation: ipKeyPop .35s ease; }
+.ip-key-message-success svg { font-size: 26px; flex-shrink: 0; }
+@keyframes ipKeyPop { 0% { transform: scale(.92); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+/* ===== Separated Scamalytics / IPinfo layout ===== */
+.ip-key-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-top: 18px;
+}
+.ip-key-summary-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  padding: 18px;
+  background: #ffffff;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.05);
+}
+.ip-key-summary-card.scam {
+  border-top: 4px solid #2563eb;
+}
+.ip-key-summary-card.ipinfo {
+  border-top: 4px solid #0d9488;
+}
+.ip-key-summary-card header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 900;
+  font-size: 16px;
+  color: #0f172a;
+  margin-bottom: 14px;
+}
+.ip-key-summary-card.scam header svg {
+  color: #2563eb;
+}
+.ip-key-summary-card.ipinfo header svg {
+  color: #0d9488;
+}
+.ip-key-summary-boxes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.ip-key-summary-boxes div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 8px;
+  border-radius: 14px;
+  background: #f1f5f9;
+}
+.ip-key-summary-card.ipinfo .ip-key-summary-boxes div {
+  background: #f0fdfa;
+}
+.ip-key-summary-boxes strong {
+  font-size: 22px;
+  font-weight: 950;
+  color: #0f172a;
+}
+.ip-key-summary-boxes small {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  text-align: center;
+}
+.ip-key-summary-active {
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: #475569;
+}
+.ip-key-summary-active b {
+  color: #0f172a;
+}
+
+.ip-key-forms {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-top: 18px;
+}
+.ip-key-forms .ip-key-form {
+  margin: 0;
+}
+.ip-key-submit {
+  width: 100%;
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 14px;
+  padding: 13px 18px;
+  font-size: 15px;
+  font-weight: 900;
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+.ip-key-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.ip-key-submit.scam {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  box-shadow: 0 12px 26px rgba(37, 99, 235, 0.3);
+}
+.ip-key-submit.ipinfo {
+  background: linear-gradient(135deg, #0d9488, #10b981);
+  box-shadow: 0 12px 26px rgba(13, 148, 136, 0.3);
+}
+.ip-key-submit:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+.ip-key-lists {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-top: 22px;
+}
+.ip-key-card.ipinfo {
+  border-left: 4px solid #0d9488;
+}
+.ip-key-card.ipinfo.active {
+  border-color: #0d9488;
+}
+
+@media (max-width: 900px) {
+  .ip-key-summary,
+  .ip-key-forms,
+  .ip-key-lists {
+    grid-template-columns: 1fr;
+  }
+}

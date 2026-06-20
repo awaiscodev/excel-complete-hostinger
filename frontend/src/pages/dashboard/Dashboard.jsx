@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import {
   FaClipboardList,
   FaFileExcel,
-  FaFileExport,
   FaSearchLocation,
   FaLink,
   FaTasks,
@@ -12,6 +11,8 @@ import {
   FaUsersCog,
   FaLayerGroup,
   FaProjectDiagram,
+  FaRobot,
+  FaKey,
 } from "react-icons/fa";
 import "./Dashboard.css";
 
@@ -20,7 +21,8 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000
 function Dashboard() {
   const user = JSON.parse(localStorage.getItem("user") || "{}");
   const token = localStorage.getItem("token") || localStorage.getItem("authToken") || "";
-  const isAdmin = user.role === "admin" || user.role === "ADMIN";
+  const isSuperAdmin = user.role === "super_admin";
+  const isAdmin = user.role === "admin" || user.role === "ADMIN" || isSuperAdmin;
 
   const [stats, setStats] = useState({
     totalSheets: 0,
@@ -85,6 +87,108 @@ function Dashboard() {
     fetchDashboardStats();
   }, [token, isAdmin]);
 
+  // Dashboard boxes in the same order as the sidebar (requested).
+  // adminOnly boxes are hidden for normal users.
+  const features = [
+    {
+      to: "/dashboard/sheets",
+      icon: <FaFileExcel />,
+      title: "Sheets",
+      desc: "View uploaded sheets and open sheet data.",
+    },
+    {
+      to: "/dashboard/ip-link",
+      icon: <FaLink />,
+      title: "IP Link",
+      desc: "Generate proxy IP links from state and digits.",
+    },
+    {
+      to: "/dashboard/user-agents",
+      icon: <FaRobot />,
+      title: "User Agents",
+      desc: "Generate Web, Android, iPhone Safari & iPhone Chrome user agents.",
+    },
+    {
+      to: "/dashboard/my-user-agents",
+      icon: <FaRobot />,
+      title: "My User Agent",
+      desc: "Upload your own user-agent sheet and show random ones by category.",
+    },
+    {
+      to: "/dashboard/bulk-link-lookup",
+      icon: <FaProjectDiagram />,
+      title: "Bulk Link",
+      desc: "Multi-state select karo, bulk proxy links generate & check karo.",
+    },
+    {
+      to: "/dashboard/ip-lookup",
+      icon: <FaSearchLocation />,
+      title: "IP Lookup",
+      desc: "Run manual IP lookups.",
+    },
+    {
+      to: "/dashboard/bulk-ip-lookup",
+      icon: <FaLayerGroup />,
+      title: "Bulk IP",
+      desc: "Run bulk IP lookups from multiple entries.",
+    },
+    {
+      to: "/dashboard/upload",
+      icon: <FaUpload />,
+      title: "Upload",
+      desc: "Upload new Excel files into Sheet Vault.",
+      adminOnly: true,
+    },
+    {
+      to: "/dashboard/ip-key-changer",
+      icon: <FaKey />,
+      title: "IP Keys",
+      desc: "Manage and switch active Scamalytics / IP API keys.",
+      adminOnly: true,
+    },
+    {
+      to: "/dashboard/users",
+      icon: <FaUserPlus />,
+      title: "Users",
+      desc: "Create new user accounts for Sheet Vault.",
+      adminOnly: true,
+    },
+    {
+      to: "/dashboard/access",
+      icon: <FaUsersCog />,
+      title: "Access",
+      desc: "Give sheet access for users.",
+      adminOnly: true,
+    },
+    {
+      to: "/dashboard/admin-audit",
+      icon: <FaClipboardList />,
+      title: "Admin Audit",
+      desc: "Create admins and review sheet access audit records.",
+      superAdminOnly: true,
+    },
+    {
+      to: "/dashboard/user-work",
+      icon: <FaTasks />,
+      title: "Work",
+      desc: "See which user updated which row and status.",
+      adminOnly: true,
+    },
+    {
+      to: "/dashboard/ip-logs",
+      icon: <FaClipboardList />,
+      title: "Logs",
+      desc: "Review all previous IP lookup activity.",
+      adminOnly: true,
+    },
+  ];
+
+  const visibleFeatures = features.filter((item) => {
+    if (item.superAdminOnly) return isSuperAdmin;
+    if (item.adminOnly) return isAdmin;
+    return true;
+  });
+
   return (
     <main className="dashboard-main">
       <header className="dashboard-header">
@@ -116,83 +220,13 @@ function Dashboard() {
       </section>
 
       <section className="dashboard-grid">
-        <Link to="/dashboard/sheets" className="feature-card">
-          <div className="feature-icon"><FaFileExcel /></div>
-          <h3>Sheets</h3>
-          <p>View uploaded sheets and open sheet data.</p>
-        </Link>
-
-        {isAdmin && (
-          <Link to="/dashboard/upload" className="feature-card">
-            <div className="feature-icon"><FaUpload /></div>
-            <h3>Upload Sheet</h3>
-            <p>Upload new Excel files into Sheet Vault.</p>
+        {visibleFeatures.map((item) => (
+          <Link key={item.to} to={item.to} className="feature-card">
+            <div className="feature-icon">{item.icon}</div>
+            <h3>{item.title}</h3>
+            <p>{item.desc}</p>
           </Link>
-        )}
-
-        {isAdmin && (
-          <Link to="/dashboard/access" className="feature-card">
-            <div className="feature-icon"><FaUsersCog /></div>
-            <h3>Access Control</h3>
-            <p>Give sheet access for users.</p>
-          </Link>
-        )}
-
-        {isAdmin && (
-          <Link to="/dashboard/users" className="feature-card">
-            <div className="feature-icon"><FaUserPlus /></div>
-            <h3>Add User</h3>
-            <p>Create new user accounts for Sheet Vault.</p>
-          </Link>
-        )}
-
-        {isAdmin && (
-          <Link to="/dashboard/user-work" className="feature-card">
-            <div className="feature-icon"><FaTasks /></div>
-            <h3>User Work</h3>
-            <p>See which user updated which row and status.</p>
-          </Link>
-        )}
-
-        <Link to="/dashboard/ip-lookup" className="feature-card">
-          <div className="feature-icon"><FaSearchLocation /></div>
-          <h3>IP Lookup</h3>
-          <p>Run manual IP lookups.</p>
-        </Link>
-
-        <Link to="/dashboard/bulk-ip-lookup" className="feature-card">
-          <div className="feature-icon"><FaLayerGroup /></div>
-          <h3>Bulk IP</h3>
-          <p>Run bulk IP lookups from multiple entries.</p>
-        </Link>
-
-        <Link to="/dashboard/bulk-link-lookup" className="feature-card">
-          <div className="feature-icon"><FaProjectDiagram /></div>
-          <h3>Bulk Link</h3>
-          <p>Generate bulk proxy links from sheet data.</p>
-        </Link>
-
-        <Link to="/dashboard/ip-link" className="feature-card">
-          <div className="feature-icon"><FaLink /></div>
-          <h3>IP Link</h3>
-          <p>Generate proxy IP links from state and digits.</p>
-        </Link>
-
-        {isAdmin && (
-          <Link to="/dashboard/ip-logs" className="feature-card">
-            <div className="feature-icon"><FaClipboardList /></div>
-            <h3>Lookup Logs</h3>
-            <p>Review all previous IP lookup activity.</p>
-          </Link>
-        )}
-
-        {isAdmin && (
-          <Link to="/dashboard/sheets" className="feature-card">
-            <div className="feature-icon"><FaFileExport /></div>
-            <h3>Exports</h3>
-            <p>Open sheets and download Excel from sheet actions.</p>
-          </Link>
-        )}
+        ))}
       </section>
     </main>
   );

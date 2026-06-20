@@ -1,25 +1,23 @@
 const prisma = require("../config/prisma");
+const { mapWithConcurrency } = require("../utils/concurrency");
+const { getOwnerAdminId } = require("../utils/tenancy");
 
 const SCAMALYTICS_API_BASE_URL =
   process.env.SCAMALYTICS_API_BASE_URL || "https://api11.scamalytics.com/v3";
 
-const getActiveScamalyticsKey = async () => {
+const getActiveScamalyticsKey = async (ownerAdminId = null) => {
+  const activeWhere =
+    ownerAdminId == null
+      ? { isActive: true }
+      : { isActive: true, createdBy: ownerAdminId };
+
   const activeKey = await prisma.ipApiKey.findFirst({
-    where: { isActive: true },
+    where: activeWhere,
     orderBy: { updatedAt: "desc" },
   });
 
-  if (activeKey) return activeKey;
-
-  if (process.env.SCAMALYTICS_USERNAME && process.env.SCAMALYTICS_API_KEY) {
-    return {
-      id: null,
-      username: process.env.SCAMALYTICS_USERNAME,
-      apiKey: process.env.SCAMALYTICS_API_KEY,
-    };
-  }
-
-  return null;
+  // No .env fallback: every admin must add and activate their own key.
+  return activeKey || null;
 };
 
 const getCurrentTimeByTimezone = (timezone) => {
@@ -112,8 +110,9 @@ const normalizeScamalyticsData = (payload = {}, ip = "") => {
   };
 };
 
-const performScamalyticsLookup = async (ip) => {
-  const activeKey = await getActiveScamalyticsKey();
+const performScamalyticsLookup = async (ip, ownerAdminId = null, preloadedKey) => {
+  const activeKey =
+    preloadedKey !== undefined ? preloadedKey : await getActiveScamalyticsKey(ownerAdminId);
 
   if (!activeKey) {
     console.log("Scamalytics skipped: no active key found");
@@ -227,18 +226,35 @@ const performScamalyticsLookup = async (ip) => {
   }
 };
 
-const performIpLookup = async (ip) => {
-  const token = process.env.IPINFO_TOKEN;
+const getActiveIpinfoToken = async (ownerAdminId = null) => {
+  try {
+    return await prisma.ipinfoKey.findFirst({
+      where: {
+        isActive: true,
+        ...(ownerAdminId == null ? {} : { createdBy: ownerAdminId }),
+      },
+    });
+  } catch {
+    return null;
+  }
+};
+
+const performIpLookup = async (ip, ownerAdminId = null) => {
+  const ownerKey = await getActiveScamalyticsKey(ownerAdminId);
+  const activeIpinfoKey = await getActiveIpinfoToken(ownerAdminId);
+  const token = activeIpinfoKey?.token || ownerKey?.ipinfoToken || "";
 
   if (!token) {
-    const error = new Error("IPINFO_TOKEN missing in .env");
-    error.statusCode = 500;
+    const error = new Error(
+      "No IPinfo token found. Add your IPinfo token in IP Key Changer."
+    );
+    error.statusCode = 400;
     throw error;
   }
 
   const [ipInfoResponse, scamalytics] = await Promise.all([
     fetch(`https://ipinfo.io/${encodeURIComponent(ip)}/json?token=${token}`),
-    performScamalyticsLookup(ip),
+    performScamalyticsLookup(ip, ownerAdminId, ownerKey),
   ]);
 
   const data = await ipInfoResponse.json();
@@ -250,6 +266,17 @@ const performIpLookup = async (ip) => {
   }
 
   const [latitude, longitude] = data.loc ? data.loc.split(",") : [null, null];
+
+  if (activeIpinfoKey?.id) {
+    try {
+      await prisma.ipinfoKey.update({
+        where: { id: activeIpinfoKey.id },
+        data: { requestsUsed: { increment: 1 }, lastCheckedAt: new Date() },
+      });
+    } catch (usageError) {
+      // never block a lookup because of usage tracking
+    }
+  }
 
   return {
     ip: data.ip || ip,
@@ -349,7 +376,7 @@ const lookupIp = async (req, res) => {
       });
     }
 
-    const data = await performIpLookup(ip);
+    const data = await performIpLookup(ip, getOwnerAdminId(req.user));
     const log = await createIpSearchLog(req.user.id, ip, data);
 
     return res.status(200).json({
@@ -405,7 +432,7 @@ const lookupIpFromSheetRow = async (req, res) => {
       });
     }
 
-    const data = await performIpLookup(ip);
+    const data = await performIpLookup(ip, getOwnerAdminId(req.user));
     const log = await createIpSearchLog(req.user.id, ip, data);
 
     return res.status(200).json({
@@ -443,22 +470,22 @@ const lookupBulkIps = async (req, res) => {
       return res.status(400).json({ success: false, message: "Please enter at least one IP." });
     }
 
-    const results = [];
+    const ownerAdminId = getOwnerAdminId(req.user);
 
-    for (const ip of uniqueIps) {
+    const results = await mapWithConcurrency(uniqueIps, 8, async (ip) => {
       try {
-        const data = await performIpLookup(ip);
+        const data = await performIpLookup(ip, ownerAdminId);
         await createIpSearchLog(req.user.id, ip, data);
-        results.push({ success: true, input: ip, ...formatIpLookupResponse(data) });
+        return { success: true, input: ip, ...formatIpLookupResponse(data) };
       } catch (error) {
-        results.push({
+        return {
           success: false,
           input: ip,
           ip,
           error: error.message || "Lookup failed",
-        });
+        };
       }
-    }
+    });
 
     return res.status(200).json({
       success: true,
@@ -477,10 +504,21 @@ const lookupBulkIps = async (req, res) => {
 
 const getIpLogs = async (req, res) => {
   try {
-    const whereCondition =
-      req.user.role === "admin" || req.user.role === "ADMIN"
-        ? {}
-        : { userId: req.user.id };
+    let whereCondition;
+    if (req.user.role === "super_admin") {
+      // super admin sees every log
+      whereCondition = {};
+    } else if (req.user.role === "admin" || req.user.role === "ADMIN") {
+      // an admin only sees logs of the users they created (and their own)
+      const ownUsers = await prisma.user.findMany({
+        where: { createdById: req.user.id },
+        select: { id: true },
+      });
+      const allowedUserIds = [req.user.id, ...ownUsers.map((u) => u.id)];
+      whereCondition = { userId: { in: allowedUserIds } };
+    } else {
+      whereCondition = { userId: req.user.id };
+    }
 
     const logs = await prisma.ipSearchLog.findMany({
       where: whereCondition,
@@ -511,7 +549,7 @@ const getIpLogs = async (req, res) => {
 
 const deleteIpLogs = async (req, res) => {
   try {
-    if (!(req.user.role === "admin" || req.user.role === "ADMIN")) {
+    if (!(req.user.role === "admin" || req.user.role === "ADMIN" || req.user.role === "super_admin")) {
       return res.status(403).json({ success: false, message: "Admin access required" });
     }
 
@@ -523,8 +561,19 @@ const deleteIpLogs = async (req, res) => {
       return res.status(400).json({ success: false, message: "No logs selected for delete." });
     }
 
+    let deleteWhere = { id: { in: ids } };
+    if (req.user.role !== "super_admin") {
+      // an admin can only delete logs of their own users (or self)
+      const ownUsers = await prisma.user.findMany({
+        where: { createdById: req.user.id },
+        select: { id: true },
+      });
+      const allowedUserIds = [req.user.id, ...ownUsers.map((u) => u.id)];
+      deleteWhere = { id: { in: ids }, userId: { in: allowedUserIds } };
+    }
+
     const result = await prisma.ipSearchLog.deleteMany({
-      where: { id: { in: ids } },
+      where: deleteWhere,
     });
 
     return res.status(200).json({

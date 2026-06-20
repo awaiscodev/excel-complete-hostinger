@@ -534,5 +534,229 @@
 .status-count-card.skipped strong { color: #7c3aed; }
 .status-pill.skipped { background: #8b5cf6; color: #fff; }
 @media (min-width: 801px) {
-  .status-counts-grid { grid-template-columns: repeat(5, 1fr); }
+  .status-counts-grid { grid-template-columns: repeat(4, 1fr); }
 }
+/* All filter and faster status UX polish */
+.status-pill.all{background:#0f172a;color:#fff}.status-pill.skipped{background:#7c3aed;color:#fff}.status-count-card.skipped strong{color:#7c3aed}
+.sheet-controls select{font-weight:900;background:#fff}
+.sheet-back{padding:8px 12px;border-radius:999px;background:#eff6ff;transition:.16s ease}.sheet-back:hover{background:#dbeafe;transform:translateX(-2px)}
+
+/* Row-claim conflict popup */
+.row-conflict-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 16px;
+}
+.row-conflict-modal {
+  background: #fff;
+  border-radius: 18px;
+  padding: 26px 24px;
+  width: 100%;
+  max-width: 420px;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.3);
+}
+.row-conflict-modal h3 {
+  margin: 0 0 10px;
+  font-size: 18px;
+  color: #b91c1c;
+}
+.row-conflict-modal p {
+  margin: 0 0 20px;
+  font-size: 14px;
+  color: #334155;
+  line-height: 1.5;
+}
+.row-conflict-ok {
+  border: none;
+  background: #2563eb;
+  color: #fff;
+  font-weight: 800;
+  padding: 11px 28px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.row-conflict-ok:hover { background: #1d4ed8; }
+
+/* ===== Manage Columns (dynamic sheet fields) ===== */
+.sheet-cols-btn {
+  background: #1d4ed8;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.sheet-cols-btn:hover {
+  background: #1e40af;
+}
+
+.col-editor-modal {
+  background: #fff;
+  border-radius: 14px;
+  padding: 22px;
+  width: min(460px, 92vw);
+  max-height: 86vh;
+  overflow-y: auto;
+  box-shadow: 0 24px 60px rgba(2, 6, 23, 0.35);
+}
+.col-editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.col-editor-head h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  color: #0f172a;
+}
+.col-editor-close {
+  border: none;
+  background: #f1f5f9;
+  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+  color: #475569;
+}
+.col-editor-hint {
+  color: #64748b;
+  font-size: 0.85rem;
+  margin: 8px 0 14px;
+}
+.col-editor-msg {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 0.85rem;
+  margin-bottom: 12px;
+}
+.col-editor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.col-editor-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.col-editor-row input {
+  flex: 1;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 0.92rem;
+}
+.col-editor-del {
+  border: none;
+  background: #fee2e2;
+  color: #dc2626;
+  border-radius: 8px;
+  width: 38px;
+  height: 38px;
+  cursor: pointer;
+}
+.col-editor-add {
+  margin-top: 14px;
+  width: 100%;
+  border: 1px dashed #93c5fd;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-radius: 8px;
+  padding: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.col-editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+.col-editor-cancel {
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #475569;
+  border-radius: 8px;
+  padding: 9px 16px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.col-editor-save {
+  border: none;
+  background: #059669;
+  color: #fff;
+  border-radius: 8px;
+  padding: 9px 16px;
+  cursor: pointer;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.col-editor-save:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* ===== Bulk select + bulk status actions ===== */
+.sheet-table .sel-col {
+  min-width: 44px;
+  width: 44px;
+  text-align: center;
+}
+.sheet-table .sel-col input { width: 16px; height: 16px; cursor: pointer; }
+
+.bulk-action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 10px 16px;
+  background: #0f766e;
+  border-radius: 12px;
+  color: #fff;
+  box-shadow: 0 8px 22px rgba(15,23,42,.12);
+}
+.bulk-action-bar .bulk-count { font-weight: 900; font-size: 14px; }
+.bulk-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.bulk-btn {
+  border: none;
+  border-radius: 10px;
+  padding: 8px 16px;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+  color: #fff;
+}
+.bulk-btn.reserved { background: #8b5cf6; }
+.bulk-btn.pending { background: #f59e0b; }
+.bulk-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.bulk-clear {
+  border: 1px solid rgba(255,255,255,.6);
+  background: transparent;
+  color: #fff;
+  border-radius: 10px;
+  padding: 8px 14px;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+}
+.bulk-clear:disabled { opacity: 0.6; cursor: not-allowed; }

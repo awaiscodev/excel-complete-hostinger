@@ -7,6 +7,32 @@
     linear-gradient(135deg, #f8fbff 0%, #eef3fa 50%, #f7f9fc 100%);
 }
 
+.ip-link-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.ip-link-top-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 900;
+  text-decoration: none;
+  box-shadow: 0 10px 24px rgba(15,23,42,.06);
+}
+
+.ip-link-top-link:hover {
+  background: #f1f5f9;
+}
+
 .ip-link-header {
   display: flex;
   justify-content: space-between;
@@ -466,6 +492,7 @@
     padding: 15px;
   }
 }
+
 /* Professional compact polish for IP Link page */
 .ip-link-page { background: radial-gradient(circle at top left, rgba(37,99,235,.10), transparent 28%), #f4f7fb !important; color: #0f172a; }
 .ip-link-main, .ip-link-content, .ip-link-container { padding: 24px !important; }
@@ -509,4 +536,111 @@
 .ip-link-refresh-btn {
   background: rgba(255, 255, 255, 0.16);
   border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+/* ===== Professional delete confirmation modal ===== */
+.ip-link-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  animation: ipLinkModalFade 0.15s ease-out;
+}
+
+.ip-link-modal {
+  width: 100%;
+  max-width: 420px;
+  background: #fff;
+  border-radius: 16px;
+  padding: 28px 26px 22px;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+  animation: ipLinkModalPop 0.18s ease-out;
+}
+
+.ip-link-modal-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #fee2e2;
+  color: #dc2626;
+  font-size: 22px;
+}
+
+.ip-link-modal h3 {
+  margin: 0 0 8px;
+  font-size: 19px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ip-link-modal p {
+  margin: 0 0 22px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #64748b;
+}
+
+.ip-link-modal p strong {
+  color: #0f172a;
+}
+
+.ip-link-modal-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.ip-link-modal-actions button {
+  flex: 1;
+  padding: 11px 18px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+
+.ip-link-modal-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ip-link-modal-cancel {
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+  color: #334155;
+}
+
+.ip-link-modal-cancel:hover:not(:disabled) {
+  background: #e2e8f0;
+}
+
+.ip-link-modal-confirm {
+  background: #dc2626;
+  color: #fff;
+}
+
+.ip-link-modal-confirm:hover:not(:disabled) {
+  background: #b91c1c;
+}
+
+@keyframes ipLinkModalFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ipLinkModalPop {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }

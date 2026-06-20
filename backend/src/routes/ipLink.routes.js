@@ -8,6 +8,7 @@ const {
   generateIpLink,
   checkGeneratedIpLink,
   checkBulkGeneratedIpLinks,
+  generateBulkIpLinks,
 } = require("../controllers/ipLink.controller");
 
 const { uploadExcel } = require("../middleware/upload.middleware");
@@ -23,5 +24,6 @@ router.get("/options", protect, getIpLinkOptions);
 router.post("/generate", protect, generateIpLink);
 router.post("/check-proxy", protect, checkGeneratedIpLink);
 router.post("/bulk-check-proxy", protect, checkBulkGeneratedIpLinks);
+router.post("/generate-bulk", protect, generateBulkIpLinks);
 
 module.exports = router;

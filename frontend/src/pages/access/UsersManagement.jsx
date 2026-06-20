@@ -14,7 +14,8 @@ import { Link } from "react-router-dom";
 import "./AccessManagement.css";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
-const EMAIL_DOMAIN = "@sheetvault.com";
+const EMAIL_DOMAIN = "@gmail.com";
+;
 
 function UsersManagement() {
   const [users, setUsers] = useState([]);
@@ -69,7 +70,7 @@ function UsersManagement() {
         return;
       }
 
-      setUsers(Array.isArray(data.users) ? data.users : []);
+      setUsers(Array.isArray(data.users) ? data.users.filter((item) => item.role === "user") : []);
     } catch {
       setUsers([]);
       setMessage("Unable to connect to the server.");
@@ -157,7 +158,7 @@ function UsersManagement() {
     setEditForm({
       name: user.name,
       emailPrefix: getEmailPrefix(user.email),
-      password: "",
+      password: user.passwordPlain || "",
     });
     setShowEditPassword(false);
     setMessage("");
@@ -375,7 +376,7 @@ function UsersManagement() {
         <div className="section-title-row">
           <div>
             <h2>All Users</h2>
-            <p>Passwords are encrypted and can only be reset.</p>
+            <p>Only user accounts are shown here. Passwords are visible and can be changed.</p>
           </div>
           <FaUsers />
         </div>
@@ -391,7 +392,7 @@ function UsersManagement() {
               <tr>
                 <th>Name</th>
                 <th>Email</th>
-                <th>New Password</th>
+                <th>Password / Reset</th>
                 <th>Role</th>
                 <th>Created</th>
                 <th>Action</th>
@@ -444,7 +445,7 @@ function UsersManagement() {
                           <input
                             className="table-input"
                             type={showEditPassword ? "text" : "password"}
-                            placeholder="Leave blank to keep same"
+                            placeholder="Enter new password"
                             value={editForm.password}
                             onChange={(event) =>
                               setEditForm({ ...editForm, password: event.target.value })
@@ -458,7 +459,7 @@ function UsersManagement() {
                           </button>
                         </div>
                       ) : (
-                        "Encrypted"
+                        user.passwordPlain || "Not available — reset to set"
                       )}
                     </td>
 

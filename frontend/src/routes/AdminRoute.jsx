@@ -5,7 +5,7 @@ function AdminRoute({ children }) {
   const user = JSON.parse(localStorage.getItem("user") || "{}");
 
   if (!token) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/" replace />;
   }
 
   if (user.role !== "admin") {

@@ -58,10 +58,10 @@ function ComboBox({ label, placeholder, value, onChange, options }) {
           {filtered.length === 0 ? (
             <p>No data found</p>
           ) : (
-            filtered.map((item) => (
+            filtered.map((item, index) => (
               <button
                 type="button"
-                key={item}
+                key={`${item}-${index}`}
                 onClick={() => {
                   onChange(item);
                   setOpen(false);
@@ -119,7 +119,8 @@ const detailCards = [
 function IPLink() {
   const token = localStorage.getItem("token") || localStorage.getItem("authToken");
   const user = JSON.parse(localStorage.getItem("user") || "{}");
-  const isAdmin = user.role === "admin" || user.role === "ADMIN";
+  const isAdmin =
+    user.role === "admin" || user.role === "ADMIN" || user.role === "super_admin";
 
   const [sheets, setSheets] = useState([]);
   const [activeSheet, setActiveSheet] = useState(null);
@@ -139,6 +140,8 @@ function IPLink() {
   const [uploading, setUploading] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [checkingIp, setCheckingIp] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const generatedKeyRef = useRef("");
 
@@ -277,25 +280,37 @@ function IPLink() {
     await loadOptions();
   };
 
-  const handleDelete = async (sheetId) => {
-    if (!window.confirm("Delete this sheet?")) return;
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
 
-    const response = await fetch(`${API_BASE_URL}/api/ip-links/sheets/${sheetId}`, {
-      method: "DELETE",
-      headers,
-    });
+    setDeleting(true);
+    setError("");
+    setMessage("");
 
-    const data = await response.json();
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/api/ip-links/sheets/${deleteTarget.id}`,
+        {
+          method: "DELETE",
+          headers,
+        }
+      );
 
-    if (!response.ok) {
-      setError(data.message || "Unable to delete sheet.");
-      return;
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError(data.message || "Unable to delete sheet.");
+        return;
+      }
+
+      setMessage("Sheet deleted.");
+      resetSelection();
+      await loadSheets();
+      await loadOptions();
+    } finally {
+      setDeleting(false);
+      setDeleteTarget(null);
     }
-
-    setMessage("Sheet deleted.");
-    resetSelection();
-    await loadSheets();
-    await loadOptions();
   };
 
   const generateLink = async (state, digits) => {
@@ -394,9 +409,15 @@ function IPLink() {
 
   return (
     <div className="ip-link-page">
-      <Link to="/dashboard" className="page-back-link">
-        <FaArrowLeft /> Back
-      </Link>
+      <div className="ip-link-topbar">
+        <Link to="/dashboard" className="page-back-link">
+          <FaArrowLeft /> Back
+        </Link>
+
+        <Link to="/dashboard/bulk-link-lookup" className="ip-link-top-link">
+          Bulk Link
+        </Link>
+      </div>
 
       <div className="ip-link-header">
         <div>
@@ -464,7 +485,7 @@ function IPLink() {
                   <button
                     type="button"
                     className="danger"
-                    onClick={() => handleDelete(sheet.id)}
+                    onClick={() => setDeleteTarget(sheet)}
                   >
                     <FaTrash />
                     Delete
@@ -581,6 +602,43 @@ function IPLink() {
               })}
             </div>
           )}
+        </div>
+      )}
+      {deleteTarget && (
+        <div
+          className="ip-link-modal-overlay"
+          onClick={() => !deleting && setDeleteTarget(null)}
+        >
+          <div className="ip-link-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="ip-link-modal-icon">
+              <FaTrash />
+            </div>
+
+            <h3>Delete this sheet?</h3>
+            <p>
+              <strong>{deleteTarget.name}</strong> and all of its data will be
+              permanently removed. This action cannot be undone.
+            </p>
+
+            <div className="ip-link-modal-actions">
+              <button
+                type="button"
+                className="ip-link-modal-cancel"
+                onClick={() => setDeleteTarget(null)}
+                disabled={deleting}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="ip-link-modal-confirm"
+                onClick={handleDelete}
+                disabled={deleting}
+              >
+                {deleting ? "Deleting..." : "Delete Sheet"}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

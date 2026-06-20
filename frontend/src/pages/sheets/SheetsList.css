@@ -4,11 +4,29 @@
   background: radial-gradient(circle at top left, rgba(37, 99, 235, 0.1), transparent 30%), #f4f7fb;
   color: #0f172a;
 }
-.sheets-list-topbar { margin-bottom: 14px; }
+.sheets-list-topbar { margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .sheets-back {
   display: inline-flex; align-items: center; gap: 8px;
   color: #2563eb; font-size: 18px; font-weight: 950; text-decoration: none;
 }
+
+.sheets-top-admin-links { display: inline-flex; gap: 10px; flex-wrap: wrap; }
+
+.sheets-top-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 900;
+  text-decoration: none;
+  box-shadow: 0 10px 24px rgba(15,23,42,.06);
+}
+.sheets-top-link:hover { background: #f1f5f9; }
+
 .sheets-list-header {
   margin-bottom: 20px; padding: 34px 38px; border-radius: 28px;
   display: grid; grid-template-columns: 1fr minmax(320px, 520px);
@@ -61,11 +79,27 @@
 .sheets-table td {
   height: 78px; color: #1e293b; font-size: 16px; font-weight: 850; background: #fff;
 }
+
 .sheet-name-cell {
   display: flex; align-items: center; gap: 12px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .sheet-name-cell svg { color: #0f8172; flex-shrink: 0; }
+
+.sheet-name-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sheet-name-link svg { color: #0f8172; flex-shrink: 0; }
+.sheet-name-link:hover .sheet-name-text { text-decoration: underline; }
+
 .sheet-count-cell { font-size: 18px; font-weight: 950; }
 .sheet-action-buttons {
   display: flex; align-items: center; justify-content: flex-start;
@@ -88,4 +122,18 @@
 .empty-sheets { text-align: center !important; color: #64748b !important; }
 @media (max-width: 900px) {
   .sheets-list-header { grid-template-columns: 1fr; }
-}
+}/* Premium admin quick buttons */
+.sheets-top-admin-links{gap:12px}
+.sheets-top-link{position:relative;overflow:hidden;border:1px solid rgba(37,99,235,.18);background:linear-gradient(135deg,#ffffff,#eff6ff);color:#1d4ed8;box-shadow:0 12px 28px rgba(37,99,235,.12);transition:.18s ease}
+.sheets-top-link:before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(37,99,235,.12),transparent);opacity:0;transition:.18s ease}
+.sheets-top-link:hover{transform:translateY(-2px);background:#eff6ff;box-shadow:0 18px 34px rgba(37,99,235,.18)}
+.sheets-top-link:hover:before{opacity:1}
+/* Professional delete modal */
+.premium-modal-backdrop{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:18px;background:rgba(15,23,42,.48);backdrop-filter:blur(8px)}
+.premium-delete-modal{width:min(430px,100%);border-radius:26px;background:#fff;border:1px solid #fee2e2;box-shadow:0 30px 90px rgba(15,23,42,.28);padding:24px;text-align:center;animation:deleteModalIn .16s ease-out}
+@keyframes deleteModalIn{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+.premium-delete-icon{width:64px;height:64px;margin:0 auto 14px;border-radius:22px;display:grid;place-items:center;background:linear-gradient(135deg,#fee2e2,#fff7ed);color:#dc2626;font-size:26px;box-shadow:0 16px 34px rgba(220,38,38,.16)}
+.premium-delete-modal h2{margin:0 0 8px;color:#0f172a;font-size:24px;letter-spacing:-.5px}
+.premium-delete-modal p{margin:0;color:#64748b;font-weight:800;line-height:1.55}.premium-delete-modal p strong{color:#0f172a}
+.premium-delete-actions{display:flex;gap:10px;justify-content:center;margin-top:20px}.premium-cancel-btn,.premium-confirm-btn{border:0;border-radius:14px;padding:11px 16px;font-weight:950;cursor:pointer;min-width:120px}.premium-cancel-btn{background:#f1f5f9;color:#334155;border:1px solid #e2e8f0}.premium-confirm-btn{background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff;box-shadow:0 14px 28px rgba(220,38,38,.20)}
+.premium-cancel-btn:disabled,.premium-confirm-btn:disabled{opacity:.65;cursor:not-allowed}

@@ -36,6 +36,7 @@ const createUserByAdmin = async (req, res) => {
         name,
         email,
         password: hashedPassword,
+        passwordPlain: password,
         role: role || "user",
       },
       select: {
@@ -93,11 +94,21 @@ const login = async (req, res) => {
       });
     }
 
+    // Ensure SUPER_ADMIN_EMAIL is reflected at login time as well
+    const superAdminEmail = String(process.env.SUPER_ADMIN_EMAIL || "")
+      .trim()
+      .toLowerCase();
+
+    const effectiveRole =
+      superAdminEmail && String(user.email || "").toLowerCase() === superAdminEmail
+        ? "super_admin"
+        : user.role;
+
     const token = jwt.sign(
       {
         id: user.id,
         email: user.email,
-        role: user.role,
+        role: effectiveRole,
       },
       process.env.JWT_SECRET,
       {
@@ -113,7 +124,7 @@ const login = async (req, res) => {
         id: user.id,
         name: user.name,
         email: user.email,
-        role: user.role,
+        role: effectiveRole,
         createdAt: user.createdAt,
       },
     });

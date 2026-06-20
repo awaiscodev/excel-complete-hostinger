@@ -25,9 +25,21 @@ function getDateRange(filter, customFrom, customTo) {
     start.setDate(now.getDate() - 7);
   }
 
+  if (filter === "thisWeek") {
+    // Week starts Monday
+    start = new Date(now);
+    const day = (now.getDay() + 6) % 7; // Monday=0
+    start.setDate(now.getDate() - day);
+    start.setHours(0, 0, 0, 0);
+  }
+
   if (filter === "lastMonth") {
     start = new Date();
     start.setMonth(now.getMonth() - 1);
+  }
+
+  if (filter === "thisMonth") {
+    start = new Date(now.getFullYear(), now.getMonth(), 1);
   }
 
   if (filter === "last3Months") {
@@ -204,7 +216,9 @@ function UserWork() {
           <select value={dateFilter} onChange={(event) => setDateFilter(event.target.value)}>
             <option value="today">Today</option>
             <option value="yesterday">Yesterday</option>
+            <option value="thisWeek">This Week</option>
             <option value="lastWeek">Last Week</option>
+            <option value="thisMonth">This Month</option>
             <option value="lastMonth">Last Month</option>
             <option value="last3Months">Last 3 Months</option>
             <option value="last6Months">Last 6 Months</option>

@@ -4,13 +4,18 @@ const {
   getSheets,
   getSheetById,
   getSheetRows,
+  getSheetRowById,
+  getRealtimeVersion,
   getSheetStatusCounts,
   exportSheetRowsToExcel,
   giveSheetAccess,
   removeSheetAccess,
   updateSheetRowStatus,
+  bulkUpdateRowStatus,
+  claimSheetRow,
   deleteSheet,
   getAdminSheetUserStats,
+  updateSheetFields,
 } = require("../controllers/sheet.controller");
 
 const { lookupIpFromSheetRow } = require("../controllers/ip.controller");
@@ -29,6 +34,8 @@ router.post(
 
 router.get("/", protect, getSheets);
 
+router.get("/realtime/version", protect, getRealtimeVersion);
+
 router.get(
   "/admin/sheet-user-stats",
   protect,
@@ -37,6 +44,8 @@ router.get(
 );
 
 router.get("/:id/rows", protect, getSheetRows);
+
+router.get("/:sheetId/rows/:rowId", protect, getSheetRowById);
 
 router.get("/:id/status-counts", protect, getSheetStatusCounts);
 
@@ -49,7 +58,11 @@ router.get(
 
 router.get("/:id", protect, getSheetById);
 
+router.patch("/:sheetId/rows/bulk-status", protect, bulkUpdateRowStatus);
+
 router.patch("/:sheetId/rows/:rowId/status", protect, updateSheetRowStatus);
+
+router.post("/:sheetId/rows/:rowId/claim", protect, claimSheetRow);
 
 router.post("/:sheetId/rows/:rowId/ip-lookup", protect, lookupIpFromSheetRow);
 
@@ -63,5 +76,7 @@ router.delete(
 );
 
 router.delete("/:id", protect, allowRoles("admin"), deleteSheet);
+
+router.patch("/:id/fields", protect, allowRoles("admin"), updateSheetFields);
 
 module.exports = router;

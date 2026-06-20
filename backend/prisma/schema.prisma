@@ -1,8 +1,7 @@
 generator client {
   provider        = "prisma-client-js"
-  previewFeatures = ["driverAdapters"]
+  previewFeatures = ["driverAdapters", "queryCompiler"]
 }
-
 datasource db {
   provider = "mysql"
   url      = env("DATABASE_URL")
@@ -13,16 +12,31 @@ model User {
   name      String
   email     String   @unique
   password  String
+  passwordPlain String?  @map("password_plain")
   role      String   @default("user")
+  createdById Int?    @map("created_by")
   createdAt DateTime @default(now()) @map("created_at")
 
+  creator   User?     @relation("UserCreator", fields: [createdById], references: [id])
+  createdUsers User[] @relation("UserCreator")
+
   sheetsUploaded Sheet[]       @relation("UploadedSheets")
-  sheetAccess    SheetAccess[]
+  sheetAccess    SheetAccess[] @relation("SheetAccessUser")
+  accessGranted  SheetAccess[] @relation("SheetAccessGrantedBy")
   checkedRows    SheetRow[]
   ipLogs         IpSearchLog[]
 
   ipLinkSheets IpLinkSheet[]
   ipLinkUsages IpLinkUsage[]
+
+  ipApiKeys    IpApiKey[]    @relation("IpApiKeyCreator")
+
+  userAgentConfigs        UserAgentConfig[]
+  userAgentLogs           UserAgentLog[]
+  androidUserAgentConfigs AndroidUserAgentConfig[]
+  iphoneSafariConfigs     IphoneSafariConfig[]
+  iphoneChromeConfigs     IphoneChromeConfig[]
+  myUserAgentSheets       MyUserAgentSheet[] @relation("MyUserAgentSheets")
 
   @@map("users")
 }
@@ -33,6 +47,7 @@ model Sheet {
   fileName   String   @map("file_name")
   uploadedBy Int      @map("uploaded_by")
   createdAt  DateTime @default(now()) @map("created_at")
+  fieldDefs  Json?    @map("field_defs")
 
   uploader User          @relation("UploadedSheets", fields: [uploadedBy], references: [id])
   access   SheetAccess[]
@@ -42,13 +57,15 @@ model Sheet {
 }
 
 model SheetAccess {
-  id        Int      @id @default(autoincrement())
-  sheetId   Int      @map("sheet_id")
-  userId    Int      @map("user_id")
-  createdAt DateTime @default(now()) @map("created_at")
+  id          Int      @id @default(autoincrement())
+  sheetId     Int      @map("sheet_id")
+  userId      Int      @map("user_id")
+  grantedById Int?     @map("granted_by")
+  createdAt   DateTime @default(now()) @map("created_at")
 
-  sheet Sheet @relation(fields: [sheetId], references: [id], onDelete: Cascade)
-  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sheet     Sheet @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  user      User  @relation("SheetAccessUser", fields: [userId], references: [id], onDelete: Cascade)
+  grantedBy User? @relation("SheetAccessGrantedBy", fields: [grantedById], references: [id], onDelete: SetNull)
 
   @@unique([sheetId, userId])
   @@map("sheet_access")
@@ -143,6 +160,172 @@ model IpApiKey {
   lastCheckedAt DateTime? @map("last_checked_at")
   createdAt     DateTime  @default(now()) @map("created_at")
   updatedAt     DateTime  @updatedAt @map("updated_at")
+  createdBy     Int?      @map("created_by")
+  ipinfoToken   String?   @map("ipinfo_token")
+
+  creator User? @relation("IpApiKeyCreator", fields: [createdBy], references: [id])
 
   @@map("ip_api_keys")
+}
+model UserAgentConfig {
+  id              Int      @id @default(autoincrement())
+  name            String
+  header          String   @db.VarChar(255)
+  suffix          String   @db.VarChar(255)
+  dotZero         String   @default(".0.") @map("dot_zero")
+  midDot          String   @default(".") @map("mid_dot")
+  versionMin      Int      @map("version_min")
+  versionMax      Int      @map("version_max")
+  versionStartMin Int      @map("version_start_min")
+  versionStartMax Int      @map("version_start_max")
+  randMidMin      Int      @map("rand_mid_min")
+  randMidMax      Int      @map("rand_mid_max")
+  randEndMin      Int      @map("rand_end_min")
+  randEndMax      Int      @map("rand_end_max")
+  linksPerBatch   Int      @default(10) @map("links_per_batch")
+  isActive        Boolean  @default(false) @map("is_active")
+  createdBy       Int      @map("created_by")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  creator User           @relation(fields: [createdBy], references: [id], onDelete: Cascade)
+  logs    UserAgentLog[]
+
+  @@map("user_agent_configs")
+}
+
+model AndroidUserAgentConfig {
+  id                Int      @id @default(autoincrement())
+  name              String
+  osPrefix          String   @default("Mozilla/5.0 (Linux; Android ") @map("os_prefix") @db.VarChar(255)
+  webkitPart        String   @default(") AppleWebKit/537.36 (KHTML, like Gecko) Chrome/") @map("webkit_part") @db.VarChar(255)
+  suffix            String   @default(" Mobile Safari/537.36") @db.VarChar(255)
+  dotZero           String   @default(".0.") @map("dot_zero")
+  midDot            String   @default(".") @map("mid_dot")
+  models            String   @db.Text
+  androidVersionMin Int      @map("android_version_min")
+  androidVersionMax Int      @map("android_version_max")
+  versionMin        Int      @map("version_min")
+  versionMax        Int      @map("version_max")
+  versionStartMin   Int      @map("version_start_min")
+  versionStartMax   Int      @map("version_start_max")
+  randMidMin        Int      @map("rand_mid_min")
+  randMidMax        Int      @map("rand_mid_max")
+  randEndMin        Int      @map("rand_end_min")
+  randEndMax        Int      @map("rand_end_max")
+  linksPerBatch     Int      @default(10) @map("links_per_batch")
+  isActive          Boolean  @default(false) @map("is_active")
+  createdBy         Int      @map("created_by")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  creator User @relation(fields: [createdBy], references: [id], onDelete: Cascade)
+
+  @@map("android_user_agent_configs")
+}
+
+model IphoneSafariConfig {
+  id             Int      @id @default(autoincrement())
+  name           String
+  osPrefix       String   @default("Mozilla/5.0 (iPhone; CPU iPhone OS ") @map("os_prefix") @db.VarChar(255)
+  midPart        String   @default(" like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/") @map("mid_part") @db.VarChar(255)
+  suffix         String   @default(" Mobile/15E148 Safari/604.1") @db.VarChar(255)
+  iosVersions    String   @map("ios_versions") @db.Text
+  safariVersions String   @map("safari_versions") @db.Text
+  linksPerBatch  Int      @default(10) @map("links_per_batch")
+  isActive       Boolean  @default(false) @map("is_active")
+  createdBy      Int      @map("created_by")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  creator User @relation(fields: [createdBy], references: [id], onDelete: Cascade)
+
+  @@map("iphone_safari_configs")
+}
+
+model IphoneChromeConfig {
+  id             Int      @id @default(autoincrement())
+  name           String
+  osPrefix       String   @default("Mozilla/5.0 (iPhone; CPU iPhone OS ") @map("os_prefix") @db.VarChar(255)
+  midPart        String   @default(" like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/") @map("mid_part") @db.VarChar(255)
+  suffix         String   @default(" Mobile/15E148 Safari/604.1") @db.VarChar(255)
+  iosVersions     String   @map("ios_versions") @db.Text
+  dotZero         String   @default(".0.") @map("dot_zero") @db.VarChar(20)
+  midDot          String   @default(".") @map("mid_dot") @db.VarChar(20)
+  versionMin      Int      @default(130) @map("version_min")
+  versionMax      Int      @default(140) @map("version_max")
+  versionStartMin Int      @default(60) @map("version_start_min")
+  versionStartMax Int      @default(72) @map("version_start_max")
+  randMidMin      Int      @default(11) @map("rand_mid_min")
+  randMidMax      Int      @default(99) @map("rand_mid_max")
+  randEndMin      Int      @default(100) @map("rand_end_min")
+  randEndMax      Int      @default(220) @map("rand_end_max")
+  linksPerBatch   Int      @default(10) @map("links_per_batch")
+  isActive       Boolean  @default(false) @map("is_active")
+  createdBy      Int      @map("created_by")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  creator User @relation(fields: [createdBy], references: [id], onDelete: Cascade)
+
+  @@map("iphone_chrome_configs")
+}
+
+model UserAgentLog {
+  id        Int      @id @default(autoincrement())
+  configId  Int      @map("config_id")
+  userId    Int      @map("user_id")
+  userAgent String   @map("user_agent") @db.VarChar(512)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  config UserAgentConfig @relation(fields: [configId], references: [id], onDelete: Cascade)
+  user   User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_agent_logs")
+}
+
+model MyUserAgentSheet {
+  id         Int      @id @default(autoincrement())
+  name       String
+  fileName   String   @map("file_name")
+  isActive   Boolean  @default(false) @map("is_active")
+  uploadedBy Int      @map("uploaded_by")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  uploader User          @relation("MyUserAgentSheets", fields: [uploadedBy], references: [id])
+  agents   MyUserAgent[]
+
+  @@map("my_user_agent_sheets")
+}
+
+model MyUserAgent {
+  id         Int      @id @default(autoincrement())
+  sheetId    Int      @map("sheet_id")
+  category   String   @db.VarChar(20)
+  userAgent  String   @map("user_agent") @db.VarChar(512)
+  uploadedBy Int      @map("uploaded_by")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  sheet MyUserAgentSheet @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+
+  @@index([sheetId, category])
+  @@index([uploadedBy])
+  @@map("my_user_agents")
+}
+
+model IpinfoKey {
+  id            Int       @id @default(autoincrement())
+  name          String
+  token         String    @map("token")
+  isActive      Boolean   @default(false) @map("is_active")
+  requestsUsed  Int       @default(0) @map("requests_used")
+  monthlyLimit  Int       @default(50000) @map("monthly_limit")
+  status        String?   @map("status")
+  lastCheckedAt DateTime? @map("last_checked_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  createdBy     Int?      @map("created_by")
+
+  @@map("ipinfo_keys")
 }

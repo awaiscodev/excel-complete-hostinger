@@ -123,6 +123,7 @@
   color: #64748b;
   font-size: 12px;
   font-weight: 900;
+  white-space: nowrap;
 }
 
 .summary-card strong {
@@ -268,7 +269,8 @@
   .user-work-filters {
     grid-template-columns: 1fr;
   }
-}.summary-card.access strong { color: #2563eb; }
+}
+.summary-card.access strong { color: #2563eb; }
 .summary-card.worked strong { color: #7c3aed; }
 @media (min-width: 1100px) {
   .user-work-summary { grid-template-columns: repeat(8, minmax(120px, 1fr)); }
